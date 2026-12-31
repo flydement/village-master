@@ -1,0 +1,13 @@
+.phone .phone-tabs { grid-template-columns:1.45fr 1fr 1fr 1fr }
+.inbox,.inbox article { display:grid; gap:10px; color:#28493d; font-size:14px; line-height:1.6 }
+.inbox article { background:#fffdf6; padding:13px; border-radius:14px; border:1px solid #d9d4bf }
+.inbox small { color:#586958; font-size:12px }
+.inbox article.urgent { border:2px solid #ae5039 }
+.inbox strong,.inbox .urgent small { color:#9b4027 }
+.inbox [role=status] { padding:10px; background:#e6efdf; border-radius:8px }
+.inbox button { width:100%; min-height:46px; background:#edf4e6; padding:9px; border-radius:10px; color:#28493d; border:1px solid #b7c8b2; text-align:left; line-height:1.6 }
+.inbox button.risk { background:#fff0df; color:#8c391f; border-color:#e5ad94 }
+.reply-confirm { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:8px }
+.reply-confirm p { grid-column:1/-1 }
+.reply-confirm button { text-align:center }
+.reply-confirm button:last-child { color:white; background:#345d4c }

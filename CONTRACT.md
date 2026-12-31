@@ -101,3 +101,7 @@ export function isMuted(): boolean;
 ## 人物交往扩展
 
 ActionId 增加 social，ActionInput 增加可选 personId、socialChoice。交往关系、上次交谈月份、记忆、秘密关系和路线计数使用 flags 的 social: 前缀，旧存档缺省为零。正式选择仍通过 doAction 扣除精力并记录日志。
+
+## 手机私信邀约
+
+新增 invitation 行动，使用 invitationId 和 reply。invite: 前缀的 flags 保存处理结果和月份。接受后于下月月底检查是否逾期。

@@ -1,3 +1,4 @@
+import { settleInvitations } from './invitations';
 import type { GameState, MonthReport, Weather, YearReport, FamilyState } from './types';
 import { C } from './consts';
 import { D, familyDef } from './data';
@@ -163,6 +164,7 @@ export function endMonth(s: GameState): { state: GameState; report: MonthReport;
   let yr: YearReport | null = null;
   settleFamilies(n, notes);
   settleResidents(n, notes);
+  settleInvitations(n, notes);
   settleSlip(n);
   settlePersonal(n, notes);
   if (n.month % 12 === 0) yr = yearEnd(n, lines, notes);

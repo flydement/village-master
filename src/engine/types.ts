@@ -280,6 +280,7 @@ export interface ActionDef {
 }
 
 export type ActionId =
+  | 'invitation'
   | 'social'
   | 'mediate' // 调解（targetFamily）
   | 'visit' // 走访（targetFamily, gift?）
@@ -295,6 +296,8 @@ export type ActionId =
   | 'confess'; // 坦白
 
 export interface ActionInput {
+  invitationId?: string;
+  reply?: import('./invitations').Reply;
   id: ActionId;
   personId?: string;
   socialChoice?: string;

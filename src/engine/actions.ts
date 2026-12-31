@@ -1,3 +1,4 @@
+import { answer, resolveReply } from './invitations';
 import { socialBlocked, socialPerform } from './social';
 import type { ActionDef, ActionInput, ActionResult, GameState } from './types';
 import { CONTRACTORS } from './consts';
@@ -45,6 +46,7 @@ function validate(s: GameState, a: ActionInput): ActionResult | null {
     return null;
   };
   switch (a.id) {
+    case 'invitation': return resolveReply(s, a) ? null : no('这条邀约已失效或村集体资金不足。');
     case 'social': { const why = socialBlocked(s, a.personId ?? '', a.socialChoice ?? ''); return why ? no(why) : null; }
     case 'mediate':
     case 'visit':
@@ -133,6 +135,7 @@ export function doAction(s: GameState, a: ActionInput): { state: GameState; resu
 
 function perform(n: GameState, a: ActionInput): string {
   switch (a.id) {
+    case 'invitation': return answer(n, a);
     case 'social': return socialPerform(n, a.personId!, a.socialChoice!);
     case 'mediate': {
       const f = famState(n, a.familyId!)!;

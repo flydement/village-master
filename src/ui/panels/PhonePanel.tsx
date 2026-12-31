@@ -1,3 +1,5 @@
+import { Invitations } from './Invitations';
+import { history, invitations } from '../../engine/invitations';
 import { useMemo, useState } from 'react';
 import { eventById, CHAT_LINES, FAMS } from '../data';
 import { useGame } from '../ctx';
@@ -14,11 +16,12 @@ const FALLBACK: Record<string, string[]> = {
   newyear: ['过年好！村长新年好！', '腊月村晚几号办？'],
   idle: ['今天天气不错。', '有人要去镇上吗，捎个东西。', '村口小卖部到新货了。', '谁家鸭子跑我菜地了？'],
 };
-type Tab = 'chat' | 'call' | 'press';
+type Tab = 'inbox' | 'chat' | 'call' | 'press';
 function h(n: number) { n = Math.imul(n ^ (n >>> 15), 2246822507); n = Math.imul(n ^ (n >>> 13), 3266489909); return (n ^ (n >>> 16)) >>> 0; }
 
 export function PhonePanel() {
   const { gs, run } = useGame();
+  const pending = invitations.filter(i => history(gs, i).pending).length;
   const [tab, setTab] = useState<Tab>('chat');
 
   const msgs = useMemo(() => {
@@ -34,7 +37,7 @@ export function PhonePanel() {
       const f = ppl[r % Math.max(1, ppl.length)];
       out.push({ who: f?.name ?? '村民', id: f?.id ?? 'x', text: src[(r >>> 4) % src.length] });
     }
-    for (const l of gs.log.filter((x) => x.month === gs.month).slice(-2)) out.push({ who: gs.chiefName, id: 'chief', text: `【村务】${l.text}`, me: true });
+    for (const l of gs.log.filter((x) => x.month === gs.month && !x.text.startsWith('【私信】')).slice(-2)) out.push({ who: gs.chiefName, id: 'chief', text: `【村务】${l.text}`, me: true });
     return out;
   }, [gs]);
 
@@ -49,9 +52,10 @@ export function PhonePanel() {
       <div className="phone">
         <div className="phone-top"><span>{monthLabel(gs.month)}</span><i className="notch" /><span>▮▮▮</span></div>
         <div className="phone-tabs" role="tablist">
-          {([['chat', '柳溪村务群'], ['call', '来电'], ['press', '采访']] as Array<[Tab, string]>).map(([t, n]) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{n}{t === 'press' && pendingMedia.length > 0 && <em>●</em>}</button>)}
+          {([['chat', '柳溪村务群'], ['inbox', '私信'], ['call', '来电'], ['press', '采访']] as Array<[Tab, string]>).map(([t, n]) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{n}{t === 'inbox' && pending > 0 && <em>{pending}</em>}{t === 'press' && pendingMedia.length > 0 && <em>●</em>}</button>)}
         </div>
-        <div className="phone-body">
+        <div className="phone-body" key={tab}>
+          {tab === 'inbox' && <Invitations key={gs.month} />}
           {tab === 'chat' && (
             <ul className="chat">
               <li className="chat-date">— {monthLabel(gs.month)} —</li>
