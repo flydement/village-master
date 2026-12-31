@@ -1,3 +1,4 @@
+import { chiefPath } from '../../engine/social';
 import { useEffect, useRef, useState } from 'react';
 import { HOUSEHOLD_PEOPLE, HOUSEHOLD_PERSON_BY_ID, ageAt, occupationAt, presenceAt, PRESENCE_LABEL, rosterStats } from '../../data/householdMembers';
 import { Portrait } from '../adapters';
@@ -39,7 +40,7 @@ export function VillagePanel({ initialPlace }: { initialPlace?: string | null })
     </header>
     <section className="chief-life life-card" aria-label="我的村长档案">
       <Portrait id="chief" gender={gs.gender} size={96} />
-      <div><span className="life-kicker">今日身份 · 柳溪村村主任</span><h2>{gs.chiefName}</h2><p>本月精力 {gs.energy}/{gs.maxEnergy} · 家计 {yuan(gs.savings)}</p></div>
+      <div><span className="life-kicker">今日身份 · 柳溪村村主任</span><h2>{gs.chiefName}</h2><p>{chiefPath(gs)}</p><p>本月精力 {gs.energy}/{gs.maxEnergy} · 家计 {yuan(gs.savings)}</p></div>
       <div className="chief-badges"><span>常住 <b>{gs.residents}</b></span><span>挂着的事 <b>{pending}</b></span><span>建档 {stats.total} 人 · 返乡 {stats.returned} 人</span></div>
     </section>
     <div className="life-shortcuts"><button onClick={() => setPanel('map')}>建设地图 <small>规划与施工</small></button><button onClick={() => setPanel('ledger')}>村务账本 <small>收支明细</small></button><button onClick={() => setPanel('board')}>今日村务 <small>查看公告</small></button></div>

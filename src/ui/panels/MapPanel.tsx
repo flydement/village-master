@@ -58,8 +58,9 @@ export function MapPanel({ selFamily }: { selFamily: string | null }) {
           <div className="seg small" role="group" aria-label="图层">
             {LAYERS.map((l) => <button key={l.id} className={mode === l.id ? 'on' : ''} aria-pressed={mode === l.id} onClick={() => { setMode(l.id); if (l.id !== 'build') { setDefId(null); setTile(null); } }}>{l.label}</button>)}
           </div>
-          <span className="map-hint">{mode === 'build' ? (placing ? '在地图上点选位置' : '从右侧选一项建设') : mode === 'land' ? '按片区看土地' : mode === 'mood' ? '绿＝心里热乎，红＝有怨气' : '点房子看这户人家'}</span>
+          <span className="map-hint">{mode === 'build' ? (placing ? '在地图上点选位置' : '从建设列表选一项建设') : mode === 'land' ? '按片区看土地' : mode === 'mood' ? '绿＝心里热乎，红＝有怨气' : '点房子看这户人家'}</span>
         </div>
+        <p className="map-gestures">拖动移动 · 滚轮 / 双指缩放 · 点「全村」复位 · 点击房屋查看</p>
         <div className={`map-frame${hasRealMap ? '' : ' fallback'}`}>
           <VillageMapView
             state={gs} mode={mode} placing={placing} selected={selB ?? selFamily}

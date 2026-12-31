@@ -98,3 +98,6 @@ export function isMuted(): boolean;
 ## 独立家庭成员扩展（2026-12-31）
 - `src/data/householdMembers.ts`：35 户的固定身份、亲缘、年龄、职业与返乡节奏；`FamilyState.members` 继续保留原经济口径，不改全村汇总人口及引擎结算平衡。
 - `GameState.personContacts` 新增可选的独立人物熟悉月份记录，新档默认空对象，旧档读入时按原迁移逻辑补齐，不改变 SAVE_KEY、旧户主 ID 或原存档 schema 版本。
+## 人物交往扩展
+
+ActionId 增加 social，ActionInput 增加可选 personId、socialChoice。交往关系、上次交谈月份、记忆、秘密关系和路线计数使用 flags 的 social: 前缀，旧存档缺省为零。正式选择仍通过 doAction 扣除精力并记录日志。

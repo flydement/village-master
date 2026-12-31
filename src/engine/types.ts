@@ -280,6 +280,7 @@ export interface ActionDef {
 }
 
 export type ActionId =
+  | 'social'
   | 'mediate' // 调解（targetFamily）
   | 'visit' // 走访（targetFamily, gift?）
   | 'approve_home' // 批宅基地（targetFamily, approve: boolean）
@@ -295,6 +296,8 @@ export type ActionId =
 
 export interface ActionInput {
   id: ActionId;
+  personId?: string;
+  socialChoice?: string;
   familyId?: string;
   gift?: boolean;
   approve?: boolean;

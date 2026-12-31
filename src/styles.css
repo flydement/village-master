@@ -651,3 +651,11 @@ img.immersive-portrait, .immersive-scene, .village-life img, .opening-scene, .bu
 /* Family section headers must not override the cinematic dialogue name. */
 .fam-sec .vd-head .vd-identity h3{color:#fff9e8;text-shadow:0 1px 4px #172d22;border:0;padding:0;margin:4px 0;font-weight:700;line-height:1.2}.fam-sec .vd-head .vd-identity small,.fam-sec .vd-head .vd-identity p{color:#fff9e8;text-shadow:0 1px 4px #172d22}
 .roster-relation{display:inline-block;color:#316646;background:#e9f0df;border:1px solid #c8d6bb;border-radius:6px;margin:2px 3px;padding:3px 8px;line-height:1.5}
+
+/* Give the canvas a stable viewport on desktop and touch screens. */
+.map-frame:not(.fallback) { height: clamp(360px, 62dvh, 680px); max-height: none; overflow: hidden; }
+.map-frame:not(.fallback) > * { height: 100%; }
+.map-gestures { margin: 0; color: #fffc; font-size: 12px; }
+@media (max-width: 600px) {
+  .map-frame:not(.fallback) { height: 55dvh; min-height: 320px; }
+}

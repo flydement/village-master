@@ -1,3 +1,4 @@
+import { socialBlocked, socialPerform } from './social';
 import type { ActionDef, ActionInput, ActionResult, GameState } from './types';
 import { CONTRACTORS } from './consts';
 import { buildingDef, familyDef, investorDef } from './data';
@@ -44,6 +45,7 @@ function validate(s: GameState, a: ActionInput): ActionResult | null {
     return null;
   };
   switch (a.id) {
+    case 'social': { const why = socialBlocked(s, a.personId ?? '', a.socialChoice ?? ''); return why ? no(why) : null; }
     case 'mediate':
     case 'visit':
       return needFam();
@@ -131,6 +133,7 @@ export function doAction(s: GameState, a: ActionInput): { state: GameState; resu
 
 function perform(n: GameState, a: ActionInput): string {
   switch (a.id) {
+    case 'social': return socialPerform(n, a.personId!, a.socialChoice!);
     case 'mediate': {
       const f = famState(n, a.familyId!)!;
       const name = familyDef(f.id)?.name ?? '那户人家';

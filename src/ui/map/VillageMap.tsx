@@ -28,7 +28,7 @@ const TERRAIN_NAME: Record<Terrain, string> = {
   highway: '省道', yard: '宅基地', plot: '集体建设用地', grave: '坟山', kiln: '旧窑厂',
 };
 const HOUSE_NAME = ['土坯房', '砖瓦房', '二层小楼', '小洋楼'];
-const MIN_Z = 1;
+const MIN_Z = 0.2;
 const MAX_Z = 4;
 
 const FONT = '"FusionPixel", "PingFang SC", "Microsoft YaHei", monospace';
@@ -44,8 +44,8 @@ const plaque: CSSProperties = {
 };
 const btn: CSSProperties = {
   ...plaque,
-  width: 28,
-  height: 28,
+  width: 44,
+  height: 44,
   padding: 0,
   cursor: 'pointer',
   fontSize: 16,
@@ -69,6 +69,7 @@ export function VillageMap(props: VillageMapProps) {
   const renderer = useMemo(() => new MapRenderer(), []);
   const [zoom, setZoomState] = useState<number>(props.initialZoom ?? 0);
   const zoomRef = useRef(zoom);
+  const autoFit = useRef(props.initialZoom === undefined);
   const pan = useRef({ x: 0, y: 0 });
   const size = useRef({ w: 0, h: 0, dpr: 1 });
   const dirty = useRef(true);
@@ -80,7 +81,7 @@ export function VillageMap(props: VillageMapProps) {
   const [cursor, setCursor] = useState('grab');
 
   // ---- 几何 ----
-  const ps = () => Math.max(1, Math.round(zoomRef.current * size.current.dpr));
+  const ps = () => Math.max(0.1, zoomRef.current * size.current.dpr);
   const clampPan = useCallback(() => {
     const s = ps();
     const { w, h } = size.current;
@@ -95,6 +96,7 @@ export function VillageMap(props: VillageMapProps) {
 
   const setZoom = useCallback((z: number, cx?: number, cy?: number) => {
     const nz = Math.max(MIN_Z, Math.min(MAX_Z, z));
+    autoFit.current = false;
     if (nz === zoomRef.current) return;
     const { w, h, dpr } = size.current;
     const oldS = ps();
@@ -109,6 +111,18 @@ export function VillageMap(props: VillageMapProps) {
     pan.current.y = ay - ly * newS;
     clampPan();
     setZoomState(nz);
+    dirty.current = true;
+  }, [clampPan]);
+
+  const fit = useCallback(() => {
+    autoFit.current = true;
+    const { w, h, dpr } = size.current;
+    const z = Math.max(MIN_Z, Math.min(MAX_Z, (w - 24 * dpr) / (LW * dpr), (h - 24 * dpr) / (LH * dpr)));
+    zoomRef.current = z;
+    setZoomState(z);
+    pan.current = { x: (w - LW * ps()) / 2, y: (h - LH * ps()) / 2 };
+    clampPan();
+    setTip(null);
     dirty.current = true;
   }, [clampPan]);
 
@@ -127,8 +141,8 @@ export function VillageMap(props: VillageMapProps) {
       cv.height = h;
       cv.style.width = `${el.clientWidth}px`;
       cv.style.height = `${el.clientHeight}px`;
-      if (first || zoomRef.current === 0) {
-        const z = props.initialZoom ?? (el.clientWidth >= 640 && el.clientHeight >= 420 ? 2 : 1);
+      if (first || zoomRef.current === 0 || autoFit.current) {
+        const z = (first ? props.initialZoom : undefined) ?? Math.max(MIN_Z, Math.min(MAX_Z, (w - 24 * dpr) / (LW * dpr), (h - 24 * dpr) / (LH * dpr)));
         zoomRef.current = z;
         setZoomState(z);
         // 村子大致在地图中部偏下，初始居中
@@ -254,17 +268,41 @@ export function VillageMap(props: VillageMapProps) {
     dirty.current = true;
   };
 
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ distance: number; zoom: number; lx: number; ly: number } | null>(null);
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0 && e.button !== 1) return;
+    wrap.current?.focus({ preventScroll: true });
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.current.size >= 2) {
+      const [a,b] = [...pointers.current.values()];
+      const r = canvas.current!.getBoundingClientRect();
+      const cx = ((a.x+b.x)/2-r.left)*size.current.dpr;
+      const cy = ((a.y+b.y)/2-r.top)*size.current.dpr;
+      pinch.current = {distance: Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)), zoom:zoomRef.current, lx:(cx-pan.current.x)/ps(), ly:(cy-pan.current.y)/ps()};
+      drag.current = null;
+      setTip(null);
+      return;
+    }
     drag.current = { sx: e.clientX, sy: e.clientY, px: pan.current.x, py: pan.current.y, moved: false, id: e.pointerId };
   };
   const onPointerMove = (e: React.PointerEvent) => {
+    if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, {x:e.clientX,y:e.clientY});
+    if (pinch.current && pointers.current.size >= 2) {
+      const [a,b] = [...pointers.current.values()], start = pinch.current;
+      setZoom(start.zoom * Math.hypot(a.x-b.x,a.y-b.y)/start.distance);
+      const r = canvas.current!.getBoundingClientRect();
+      pan.current = { x: ((a.x+b.x)/2-r.left)*size.current.dpr-start.lx*ps(), y: ((a.y+b.y)/2-r.top)*size.current.dpr-start.ly*ps() };
+      clampPan();
+      dirty.current = true;
+      return;
+    }
     const d = drag.current;
     if (d) {
       const dx = e.clientX - d.sx;
       const dy = e.clientY - d.sy;
-      if (!d.moved && Math.hypot(dx, dy) > 4) d.moved = true;
+      if (!d.moved && Math.hypot(dx, dy) > (e.pointerType === 'touch' ? 10 : 5)) d.moved = true;
       if (d.moved) {
         const dpr = size.current.dpr;
         pan.current.x = d.px + dx * dpr;
@@ -279,9 +317,15 @@ export function VillageMap(props: VillageMapProps) {
     updateHover(e.clientX, e.clientY);
   };
   const onPointerUp = (e: React.PointerEvent) => {
+    pointers.current.delete(e.pointerId);
+    if (pinch.current) {
+      if (!pointers.current.size) pinch.current = null;
+      drag.current = null;
+      return;
+    }
     const d = drag.current;
     drag.current = null;
-    if (!d || d.moved) {
+    if (!d || d.id !== e.pointerId || d.moved || e.button !== 0) {
       updateHover(e.clientX, e.clientY);
       return;
     }
@@ -314,14 +358,12 @@ export function VillageMap(props: VillageMapProps) {
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    let last = 0;
+
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      const now = performance.now();
-      if (now - last < 90) return;
-      last = now;
+      if (!e.deltaY) return;
       const r = el.getBoundingClientRect();
-      setZoom(zoomRef.current + (e.deltaY < 0 ? 1 : -1), e.clientX - r.left, e.clientY - r.top);
+      setZoom(zoomRef.current * Math.exp(-Math.max(-100, Math.min(100, e.deltaY * (e.deltaMode === 1 ? 16 : 1))) * 0.003), e.clientX - r.left, e.clientY - r.top);
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
@@ -329,8 +371,9 @@ export function VillageMap(props: VillageMapProps) {
 
   const onKey = (e: React.KeyboardEvent) => {
     const step = 48 * size.current.dpr;
-    if (e.key === '+' || e.key === '=') setZoom(zoomRef.current + 1);
-    else if (e.key === '-') setZoom(zoomRef.current - 1);
+    if (e.key === '+' || e.key === '=') setZoom(zoomRef.current * 1.25);
+    else if (e.key === '-') setZoom(zoomRef.current / 1.25);
+    else if (e.key === 'Home' || e.key === '0') fit();
     else if (e.key === 'ArrowLeft') pan.current.x += step;
     else if (e.key === 'ArrowRight') pan.current.x -= step;
     else if (e.key === 'ArrowUp') pan.current.y += step;
@@ -344,7 +387,7 @@ export function VillageMap(props: VillageMapProps) {
   const tipStyle = (t: Tip): CSSProperties => {
     const w = wrap.current?.clientWidth ?? 0;
     const flip = t.x > w - 160;
-    return { ...plaque, position: 'absolute', left: flip ? undefined : t.x + 14, right: flip ? w - t.x + 14 : undefined, top: Math.max(4, t.y + 14), padding: '3px 8px', pointerEvents: 'none', whiteSpace: 'nowrap', zIndex: 3 };
+    return { ...plaque, position: 'absolute', left: flip ? undefined : t.x + 14, right: flip ? w - t.x + 14 : undefined, top: Math.min((wrap.current?.clientHeight ?? 240) - 76, Math.max(4, t.y + 14)), padding: '3px 8px', pointerEvents: 'none', whiteSpace: 'nowrap', zIndex: 3 };
   };
 
   return (
@@ -352,6 +395,7 @@ export function VillageMap(props: VillageMapProps) {
       ref={wrap}
       className={props.className}
       tabIndex={0}
+      aria-label="村庄地图，拖动平移，滚轮或双指缩放，按 Home 查看全村"
       onKeyDown={onKey}
       style={{ position: 'relative', width: '100%', height: '100%', minHeight: 240, overflow: 'hidden', background: '#141B18', outline: 'none', touchAction: 'none', ...props.style }}
     >
@@ -361,7 +405,7 @@ export function VillageMap(props: VillageMapProps) {
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerCancel={() => { drag.current = null; }}
+        onPointerCancel={(e) => { pointers.current.delete(e.pointerId); if (!pointers.current.size) pinch.current = null; drag.current = null; setTip(null); }}
         onPointerLeave={onPointerLeave}
       />
       {tip && (
@@ -398,21 +442,17 @@ export function VillageMap(props: VillageMapProps) {
         </div>
       )}
       <div style={{ position: 'absolute', right: 8, bottom: 8, display: 'flex', flexDirection: 'column', gap: 4, zIndex: 2 }}>
-        <button type="button" style={btn} title="放大" aria-label="放大" disabled={zoom >= MAX_Z} onClick={() => setZoom(zoom + 1)}>＋</button>
-        <div style={{ ...plaque, textAlign: 'center', padding: '2px 0', width: 28, fontSize: 11 }}>{zoom}x</div>
-        <button type="button" style={btn} title="缩小" aria-label="缩小" disabled={zoom <= MIN_Z} onClick={() => setZoom(zoom - 1)}>－</button>
+        <button type="button" style={btn} title="放大" aria-label="放大" disabled={zoom >= MAX_Z} onClick={() => setZoom(zoomRef.current * 1.25)}>＋</button>
+        <div style={{ ...plaque, textAlign: 'center', padding: '2px 0', width: 44, fontSize: 11 }} aria-live="polite">{Math.round(zoom * 100)}%</div>
+        <button type="button" style={btn} title="缩小" aria-label="缩小" disabled={zoom <= MIN_Z} onClick={() => setZoom(zoomRef.current / 1.25)}>－</button>
         <button
           type="button"
           style={{ ...btn, fontSize: 12 }}
-          title="居中"
-          aria-label="居中"
-          onClick={() => {
-            pan.current = { x: Math.floor((size.current.w - LW * ps()) / 2), y: Math.floor((size.current.h - LH * ps()) / 2) };
-            clampPan();
-            dirty.current = true;
-          }}
+          title="查看全村（Home）"
+          aria-label="查看全村"
+          onClick={fit}
         >
-          ⌂
+          全村
         </button>
       </div>
     </div>

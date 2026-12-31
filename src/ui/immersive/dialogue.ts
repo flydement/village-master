@@ -1,3 +1,4 @@
+import { personality } from '../../engine/social';
 import type { GameState, RequestKind } from '../../engine/types';
 import { FAMILIES } from '../../data/families';
 import { PEOPLE } from '../../data/people';
@@ -284,7 +285,7 @@ export function getDialogue(gs: GameState, id: string): DialogueScene | null {
     name: dialogueName(id),
     role: person?.role ?? (fam ? `${ZONE_NAME[fam.zone]}村民 · 户主` : '柳溪村人物'),
     introduction: person?.blurb ?? fam?.story ?? '',
-    opening: `${moodLine}${visitLine}${detail.opening}`,
+    opening: `${(gs.flags['social:route:gray'] ?? 0) > 0 ? (['deshun','xiaoman','lilaoshi'].includes(id) ? '最近那些私下往来的事，我希望你给大家一个交代。' : id === 'laohei' ? '听说你也懂人情了，咱们的交情可以再谈谈。' : '村里有人议论你私下办事，我还在看你怎么做。') : (gs.flags['social:relation:'+id] ?? 0) >= 4 ? personality(id)[2] + '你常来，我也愿意多说几句。' : ''}${moodLine}${visitLine}${detail.opening}`,
     context: movedLine || `第 ${gs.month} 个月 · 走访谈话（了解情况，不自动办事）`,
     mood,
     topics: [
