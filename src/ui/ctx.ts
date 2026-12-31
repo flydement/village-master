@@ -1,3 +1,4 @@
+import type { Shortcut } from '../engine/shortcuts';
 import { createContext, useContext } from 'react';
 import type { ActionInput, ActionResult, GameState } from '../engine/types';
 
@@ -5,6 +6,7 @@ export type PanelId = 'village' | 'map' | 'people' | 'ledger' | 'projects' | 'bo
 
 export interface GameCtx {
   gs: GameState;
+  shortcut: (key: Shortcut) => void;
   /** 执行行动：更新状态、冒提示、播音效 */
   run: (a: ActionInput) => ActionResult;
   openPlace: (id: string) => void;

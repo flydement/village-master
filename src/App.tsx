@@ -1,3 +1,4 @@
+import { applyShortcut } from './engine/shortcuts';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ActionInput, ActionResult, Difficulty, Gender, GameState, MonthReport, Origin, YearReport } from './engine/types';
 import {
@@ -173,7 +174,9 @@ export default function App() {
   }, [screen, evPhase, overlays.length, negId, doEnd]);
 
   const ctx: GameCtx | null = useMemo(() => gs && {
-    gs, run, toast, meetPerson: (id) => setGs(current => current ? recordContact(current, id) : current), openFamily: (id,personId) => { setFamPersonId(personId ?? id); setFamId(id); sfx('click'); }, setPanel, openPlace: (id) => { setPlaceId(id); setPanel('village'); }, negotiate: (id) => setNegId(id),
+    gs, run, toast,
+    shortcut: key => setGs(current => current ? applyShortcut(current, key) : current),
+    meetPerson: (id) => setGs(current => current ? recordContact(current, id) : current), openFamily: (id,personId) => { setFamPersonId(personId ?? id); setFamId(id); sfx('click'); }, setPanel, openPlace: (id) => { setPlaceId(id); setPanel('village'); }, negotiate: (id) => setNegId(id),
   }, [gs, run, toast]);
 
   const toggleMute = () => { const m = !muted; setMutedState(m); try { localStorage.setItem(MUTE_KEY, m ? '1' : '0'); } catch { /* */ } if (!m) sfx('click'); };

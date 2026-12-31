@@ -1,3 +1,4 @@
+import { shortcuts } from '../../engine/shortcuts';
 import { Invitations } from './Invitations';
 import { history, invitations } from '../../engine/invitations';
 import { useMemo, useState } from 'react';
@@ -16,11 +17,11 @@ const FALLBACK: Record<string, string[]> = {
   newyear: ['过年好！村长新年好！', '腊月村晚几号办？'],
   idle: ['今天天气不错。', '有人要去镇上吗，捎个东西。', '村口小卖部到新货了。', '谁家鸭子跑我菜地了？'],
 };
-type Tab = 'inbox' | 'chat' | 'call' | 'press';
+type Tab = 'tools' | 'inbox' | 'chat' | 'call' | 'press';
 function h(n: number) { n = Math.imul(n ^ (n >>> 15), 2246822507); n = Math.imul(n ^ (n >>> 13), 3266489909); return (n ^ (n >>> 16)) >>> 0; }
 
 export function PhonePanel() {
-  const { gs, run } = useGame();
+  const { gs, run, shortcut } = useGame();
   const pending = invitations.filter(i => history(gs, i).pending).length;
   const [tab, setTab] = useState<Tab>('chat');
 
@@ -52,9 +53,20 @@ export function PhonePanel() {
       <div className="phone">
         <div className="phone-top"><span>{monthLabel(gs.month)}</span><i className="notch" /><span>▮▮▮</span></div>
         <div className="phone-tabs" role="tablist">
-          {([['chat', '柳溪村务群'], ['inbox', '私信'], ['call', '来电'], ['press', '采访']] as Array<[Tab, string]>).map(([t, n]) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{n}{t === 'inbox' && pending > 0 && <em>{pending}</em>}{t === 'press' && pendingMedia.length > 0 && <em>●</em>}</button>)}
+          {([['chat', '村务群'], ['inbox', '私信'], ['call', '来电'], ['press', '采访'], ['tools', '功能']] as Array<[Tab, string]>).map(([t, n]) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{n}{t === 'inbox' && pending > 0 && <em>{pending}</em>}{t === 'press' && pendingMedia.length > 0 && <em>●</em>}</button>)}
         </div>
         <div className="phone-body" key={tab}>
+          {tab === 'tools' && <section className="phone-tools">
+            <h3>快捷功能</h3>
+            <p>点击立即生效，不耗精力，可重复使用。月末结算时存档。</p>
+            {shortcuts.map(({key, name, label}) => {
+              const full = (key === 'energy' && gs.energy >= gs.maxEnergy) || (key === 'trust' && gs.trust >= 100);
+              return <div key={key}>
+                <span>{name}<b aria-live="polite">{gs[key].toLocaleString('zh-CN')}{key === 'energy' ? '/' + gs.maxEnergy : key === 'trust' ? '/100' : ' 元'}</b></span>
+                <button disabled={full} aria-label={name + ' ' + label} onClick={() => shortcut(key)}>{full ? '已满' : label}</button>
+              </div>;
+            })}
+          </section>}
           {tab === 'inbox' && <Invitations key={gs.month} />}
           {tab === 'chat' && (
             <ul className="chat">

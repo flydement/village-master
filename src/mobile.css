@@ -165,3 +165,19 @@
   .phone-body { background:#f5f1e4 }
   .chalkboard { border:2px solid #b99a63; border-radius:14px; box-shadow:none; padding:14px }
 }
+.waiting-list { display:grid; gap:7px; background:#fff5df; color:#804026; border-radius:16px; padding:13px }
+.waiting-list h3 { font-size:16px; color:#a13c25 }
+.waiting-list button { display:flex; gap:10px; align-items:center; text-align:left; border:1px solid #eddbc1; border-radius:12px; min-height:44px; background:#fffdf7; color:#294c38; padding:9px }
+.waiting-list button span { display:grid; gap:3px; flex:1 }
+.waiting-list small { font-size:13px; line-height:1.5; color:#805539 }
+.waiting-list strong { font-size:13px }
+.waiting-list .waiting-more { justify-content:center }
+.phone .phone-tabs button { padding-inline:1px; min-height:44px }
+.phone-tools { display:grid; gap:10px; color:#294c38 }
+.phone-tools p { font-size:13px; line-height:1.6 }
+.phone-tools > div { display:flex; justify-content:space-between; align-items:center; background:#fffdf7; padding:13px; border-radius:14px; gap:6px }
+.phone-tools span { display:grid; gap:5px; font-size:13px; overflow-wrap:anywhere }
+.phone-tools b { font-size:17px }
+.phone-tools button { min-height:46px; flex:none; min-width:96px; padding:8px; border:0; border-radius:10px; color:white; background:#34624e; font-size:14px }
+.phone-tools button:disabled { background:#d9e1d5; color:#526354; opacity:1 }
+.phone-tools button:active:enabled { background:#224132 }

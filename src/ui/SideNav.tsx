@@ -1,3 +1,4 @@
+import { pendingFamilies } from './pendingFamilies';
 import { history, invitations } from '../engine/invitations';
 import type { GameState } from '../engine/types';
 import { Icon, type IconName } from './adapters';
@@ -16,7 +17,7 @@ const ITEMS: Array<{ id: PanelId; label: string; icon: IconName }> = [
 export function SideNav({ gs, panel, onPick }: { gs: GameState; panel: PanelId; onPick: (p: PanelId) => void }) {
   const badge = (id: PanelId): number => {
     if (id === 'phone') return invitations.filter(i => history(gs,i).pending).length;
-    if (id === 'people') return gs.families.filter((f) => f.open.some((o) => o.age >= 1)).length;
+    if (id === 'people') return pendingFamilies(gs).length;
     if (id === 'board') return gs.queue.length;
     if (id === 'projects') return gs.offers.length;
     return 0;

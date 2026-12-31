@@ -1,4 +1,4 @@
-.phone .phone-tabs { grid-template-columns:1.45fr 1fr 1fr 1fr }
+.phone .phone-tabs { grid-template-columns:repeat(5,minmax(0,1fr)) }
 .inbox,.inbox article { display:grid; gap:10px; color:#28493d; font-size:14px; line-height:1.6 }
 .inbox article { background:#fffdf6; padding:13px; border-radius:14px; border:1px solid #d9d4bf }
 .inbox small { color:#586958; font-size:12px }

@@ -1,8 +1,9 @@
+import { pendingFamilies } from '../pendingFamilies';
 import { useMemo, useState } from 'react';
 import type { RequestKind, Zone } from '../../engine/types';
 import { householdPersons, familyTags, rosterStats, canMeet, presenceAt, ageAt, ageGroup, occupationAt, HOUSEHOLD_PEOPLE, PRESENCE_LABEL } from '../../data/householdMembers';
 import { Portrait } from '../adapters';
-import { FAMS } from '../data';
+import { FAMS, FAMILY_BY_ID } from '../data';
 import { useGame } from '../ctx';
 import { Bar, Empty } from '../widgets';
 import { HOUSE_NAME, REQUEST_NAME, ZONE_NAME, moodFace, moodWord } from '../format';
@@ -45,6 +46,8 @@ export function VillagersPanel({ selFamily }: { selFamily: string | null }) {
     return f;
   }, [gs.families, gs.month, zone, mood, req, sort, query, familyType]);
 
+  const pending = pendingFamilies(gs);
+  const [showAll, setShowAll] = useState(false);
   const stats=rosterStats(gs);
   const individuals=HOUSEHOLD_PEOPLE.filter(p=>gs.families.some(f=>f.id===p.familyId)&&(group==='全部'||ageGroup(p,gs.month)===group)&&(gender==='all'||p.gender===gender)&&(where==='all'||(where==='available'?canMeet(p,gs):where==='returned'?presenceAt(p,gs)==='returned':!canMeet(p,gs)))&&(familyType==='全部'||familyTags(p.familyId,gs.month).includes(familyType))&&(!query.trim()||`${p.name} ${p.relation} ${occupationAt(p,gs.month)} ${p.note}`.includes(query.trim()))&&(zone==='all'||FAMS.find(f=>f.id===p.familyId)?.zone===zone));
   const directoryPages=Math.max(1,Math.ceil(individuals.length/20));
@@ -56,6 +59,21 @@ export function VillagersPanel({ selFamily }: { selFamily: string | null }) {
         <h2>村民录</h2>
         <span className="muted">详细建档 {gs.families.length} 户 · {stats.total} 人 · 全村汇总常住 {gs.residents} 人</span>
       </header>
+      {pending.length > 0 && <section className="waiting-list" aria-label="待办家庭">
+        <h3>● {pending.length} 户等待处理</h3>
+        <small>红点按户计，诉求满一个月未解决就会提醒。</small>
+        {pending.slice(0, showAll ? pending.length : 3).map(({id, requests}) =>
+          <button key={id} onClick={() => openFamily(id)}>
+            <Portrait id={id} size={42} />
+            <span><b>{FAMILY_BY_ID[id]?.name ?? id}家</b>
+              <small>{requests.map(r => REQUEST_NAME[r.kind] + ' · ' + r.age + ' 个月').join('、')}</small>
+            </span>
+            <strong>查看 ›</strong>
+          </button>)}
+        {pending.length > 3 && <button className="waiting-more" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
+          {showAll ? '收起' : '查看全部 ' + pending.length + ' 户'}
+        </button>}
+      </section>}
       <section className="life-card roster-summary"><b>本月人员名册</b><p>可见 {stats.present} 人 · 返乡 {stats.returned} 人 · 留守儿童 {stats.leftBehind} 人</p><p>儿童少年 {stats.children} · 青年 {stats.youth} · 中年 {stats.middle} · 老年 {stats.elder}</p><div className="seg"><button className={view==='families'?'on':''} onClick={()=>setView('families')}>家庭档案</button><button className={view==='people'?'on':''} onClick={()=>setView('people')}>个人名册</button></div></section>
       <div className={expanded ? "filters expanded" : "filters"}>
         <label className="sel village-search"><span>搜索村民</span><input value={query} onChange={e => {setQuery(e.target.value);setDirectoryPage(0);}} placeholder="姓名、特点、家庭故事" /></label>
@@ -91,7 +109,7 @@ export function VillagersPanel({ selFamily }: { selFamily: string | null }) {
                     <small>{familyTags(d.id,gs.month).join(' · ')}</small><span className="fr-mood"><Bar value={s.mood} /><em className={`tone-${mw.tone}`}>{mw.text}</em></span>
                   </span>
                   <span className="fr-req">
-                    {s.open.slice(0, 2).map((o, i) => <i key={i} className={`chip sm${o.age >= 1 ? ' urgent' : ''}`}>{REQUEST_NAME[o.kind]}</i>)}
+                    {[...s.open].sort((a,b) => b.age - a.age).slice(0, 2).map((o, i) => <i key={i} className={`chip sm${o.age >= 1 ? ' urgent' : ''}`}>{REQUEST_NAME[o.kind]}</i>)}
                     {s.grudge > 0 && <i className="chip sm grudge">怨</i>}
                   </span>
                 </button>
