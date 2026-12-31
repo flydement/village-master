@@ -1,3 +1,310 @@
 import type { EventCard } from '../../engine/types';
-// 【桩】
-export const EVENTS_INVEST: EventCard[] = [];
+import { built, building, contract, running } from './helpers';
+
+// V2 事件乙线：投资 / 招商 10 张。
+// 合同本身由引擎「招商谈判」动作创建；这里的选项只写态度与后续 flag（`<eventId>:<词>`）。
+export const EVENTS_INVEST: EventCard[] = [
+  {
+    id: 'evt_inv_pigfarm',
+    category: 'invest',
+    monthRange: [4, 30],
+    when: (s) => !contract(s, 'pig_farm') && s.trust >= 35,
+    title: '王总想在北坡办猪场',
+    text: '王总把一份图纸摊在村部的方桌上，用茶杯压住四个角。"三百亩，三十年，一千个猪位，一百个岗位。"他递烟的手很稳，"柳溪村这块坡地，我看了三回了。"老周在旁边不吭声，只盯着图纸上标臭气的那个小箭头。',
+    actor: 'wangzong',
+    art: 'pigfarm',
+    options: [
+      {
+        label: '请王总坐下谈：租金、岗位、环保条款一条条过',
+        effects: { exp: { invest: 3 }, eval: 1, setFlags: ['evt_inv_pigfarm:talk'] },
+        result: '王总笑了笑，说回去让人拿正式的合同来。招商桌上多了一份待谈的单子。',
+      },
+      {
+        label: '先开村民代表会，听下游几户的意见',
+        effects: { trust: 2, exp: { admin: 2 }, setFlags: ['evt_inv_pigfarm:meeting'] },
+        result: '会开了三个钟头，陈三公说臭，林家人说要岗位，最后记了一页纸的"条件"。',
+        hint: '慢，但稳',
+      },
+      {
+        label: '婉拒：这块地我们另有打算',
+        effects: { trust: 1, eval: -2, favor: { boss: -3 } },
+        result: '王总把图纸卷好，说了句"别后悔"。镇上后来问起这事，赵副镇长的口气淡了几分。',
+      },
+      {
+        label: '收下王总留的"顾问费"，答应在村里帮他说话',
+        gray: true,
+        effects: { private: 15000, slip: 15, evidence: { witness: 6, physical: 4 }, setFlags: ['evt_inv_pigfarm:fee'] },
+        hint: '拿到：一笔私房钱；留下：王总和老周都知道有这回事；风声 +，项目一出事王总会先顾自己',
+        delayed: { months: 8, text: '王总的人在饭桌上提起了那笔"顾问费"，说得很随意，旁边坐了四个人。', effects: { slip: 6, evidence: { gossip: 6 } } },
+        result: '信封不厚，也不轻。你知道从这一刻起，你得替这个猪场的每一桩事兜着。',
+      },
+    ],
+  },
+  {
+    id: 'evt_inv_solar',
+    category: 'invest',
+    monthRange: [8, 40],
+    when: (s) => !contract(s, 'solar') && built(s, 'village_road') > 0,
+    title: '光伏公司看上了北坡荒地',
+    text: '一个戴安全帽的年轻人拿着平板电脑，说五百亩荒坡铺满板子，租金按年付，另有集体分红。德顺叔扒着合同的第七页看了半天："二十五年，板子坏了谁收拾？"牧羊的老陈在门口嘟囔，那坡上有他家三十年的草。',
+    actor: 'deshun',
+    art: 'solar',
+    options: [
+      {
+        label: '谈：加上拆除押金和放牧通道',
+        effects: { exp: { invest: 3 }, trust: 1, setFlags: ['evt_inv_solar:clauses'] },
+        result: '对方回去请示了。你记下三条：拆除押金、放牧通道、每年分红写进合同。',
+        hint: '招商桌多一项',
+      },
+      {
+        label: '照对方的版本，快点签',
+        effects: { cash: 20000, eval: 3, trust: -2, setFlags: ['evt_inv_solar:fast'] },
+        result: '签得很快，镇上也满意。只是后来牧羊的老陈见了你，不再抬头打招呼。',
+      },
+      {
+        label: '搁一搁，先请县里懂行的人看看合同',
+        effects: { cash: -3000, exp: { admin: 2 }, setFlags: ['evt_inv_solar:checked'] },
+        result: '懂行的人圈出四处，其中一处是"不可抗力"的写法。你把圈出来的页复印了三份。',
+      },
+    ],
+  },
+  {
+    id: 'evt_inv_agri',
+    category: 'invest',
+    monthRange: [10, 44],
+    when: (s) => !contract(s, 'agri_corp') && s.residents < 690,
+    title: '农业公司想整村流转',
+    text: '农业公司的代表西装笔挺，开口就是两千亩，每亩八百元，"一次性把地管起来，你们村干部也轻松"。七婶在后排小声问：地给了，我这把老骨头做什么？德顺叔把八百乘两千敲了一遍计算器，没说话。',
+    actor: 'wangzong',
+    options: [
+      {
+        label: '同意先流转一部分，留够口粮田',
+        effects: { cash: 15000, trust: -1, exp: { invest: 2 }, setFlags: ['evt_inv_agri:part'] },
+        result: '合同只签了六百亩。公司嫌少，但还是留了联系方式。',
+      },
+      {
+        label: '要求公司承诺雇本村老人，才谈整村',
+        effects: { trust: 2, exp: { invest: 3 }, setFlags: ['evt_inv_agri:jobs'] },
+        result: '对方说回去算算人工成本。七婶听说了，隔天送来一把自家的青菜。',
+      },
+      {
+        label: '拒绝：地是村民的饭碗',
+        effects: { trust: 3, eval: -2 },
+        result: '代表收起了方案。镇上说你"思想保守"，但村口的老人们对你点了头。',
+      },
+    ],
+  },
+  {
+    id: 'evt_road_bid',
+    category: 'invest',
+    monthRange: [4, 58],
+    when: (s) => !built(s, 'village_road') && !building(s, 'village_road') && s.cash > 150000,
+    title: '村道硬化的标',
+    text: '老黑把报价单折好递过来："哥，这活我十拿九稳。"他没说的是，单子里还夹着个信封。德顺叔在一旁咳了一声，把公开招标的旧文件往你面前推了推。',
+    actor: 'laohei',
+    art: 'construction',
+    building: 'village_road',
+    options: [
+      {
+        label: '公开招标，价低者得',
+        effects: { cash: -180000, trust: 3, eval: 1, exp: { admin: 2 }, setFlags: ['evt_road_bid:open'] },
+        result: '三家来投标，最低价十八万。老黑黑着脸走了，但账上清清楚楚。',
+        hint: '慢一点，账上干净',
+      },
+      {
+        label: '给老黑做，按公开价二十万',
+        effects: { cash: -200000, quality: -8, trust: 0, setFlags: ['evt_road_bid:laohei'] },
+        result: '老黑拍胸脯保证质量。你签了字，价钱多出两万，工期倒是快。',
+      },
+      {
+        label: '给表弟的施工队做，不收一分钱',
+        gray: true,
+        effects: { cash: -190000, quality: -8, favor: { clan: 4 }, trust: -2, slip: 6, evidence: { gossip: 6 }, setFlags: ['evt_road_bid:cousin'] },
+        hint: '拿到：家里人情；留下：优亲厚友的闲话；风声 +，代表会可能被问到',
+        delayed: { months: 4, text: '村民代表会上有人问：这路为什么给了你表弟？', effects: { trust: -3, slip: 3 } },
+        result: '表弟拍着胸脯说放心。有人看见了，嘴上没说，心里记了一笔。',
+      },
+      {
+        label: '给老黑做，收下信封',
+        gray: true,
+        effects: { cash: -200000, quality: -15, private: 10000, slip: 12, evidence: { physical: 6, witness: 6 }, setFlags: ['evt_road_bid:envelope'] },
+        hint: '拿到：一笔私房钱，工期快；留下：账上价格虚高、老黑是证人；风声 +，质量差会在雨季暴露',
+        delayed: { months: 9, text: '头一个雨季过后，新路面起了几道裂，有人拍了照发进村群。', effects: { trust: -4, slip: 6, evidence: { physical: 6 } } },
+        result: '信封收进了抽屉。老黑从此叫你"哥"叫得更甜，你却总觉得那声哥里带着价码。',
+      },
+    ],
+  },
+  {
+    id: 'evt_inv_trap',
+    category: 'invest',
+    monthRange: [12, 52],
+    when: (s) => s.contracts.some((c) => c.status === 'running') && s.eval >= 45,
+    title: '合同里的小字',
+    text: '德顺叔戴着老花镜，在你已签的合同上画了一道线："这里，对方可以单方面延长建设期，租金却按建成才算。"他把铅笔放下，"村里的钱晚一年，也是钱。"桌角摊着对方发来的补充协议，措辞客气，字号很小。',
+    actor: 'deshun',
+    art: 'signing',
+    options: [
+      {
+        label: '正式发函，要求修改这一条',
+        effects: { exp: { invest: 3, admin: 2 }, favor: { boss: -2 }, setFlags: ['evt_inv_trap:amend'] },
+        result: '对方先是推诿，三周后让了半步，把建设期限定在十八个月。',
+      },
+      {
+        label: '花钱请县里律师把关',
+        effects: { cash: -5000, exp: { admin: 3 }, trust: 1, setFlags: ['evt_inv_trap:lawyer'] },
+        result: '律师一口气挑出五处，其中两处对方当场认了。德顺叔看你的眼神松了松。',
+      },
+      {
+        label: '算了，大老板不会为难我们',
+        effects: { cash: -10000, eval: 1, setFlags: ['evt_inv_trap:ignore'] },
+        result: '半年后你才知道，那一条真的被用上了。德顺叔没说什么，只是账本翻得更勤。',
+      },
+    ],
+  },
+  {
+    id: 'evt_inv_akai_cold',
+    category: 'invest',
+    monthRange: [6, 40],
+    when: (s) => !contract(s, 'akai_cold') && built(s, 'express_point') + built(s, 'live_room') > 0,
+    title: '阿凯要建冷库',
+    text: '阿凯把手机里的订单页翻给你看，枇杷和春笋都卖出去了，就是怕烂在路上。"二十个岗位我敢说，"他挠挠头，"就是我钱不够，经验也不太够。"他的眼睛亮得有点不踏实。',
+    actor: 'akai',
+    options: [
+      {
+        label: '把旧窑厂租给他，租金先低后高',
+        effects: { cash: -5000, exp: { invest: 2 }, trust: 1, setFlags: ['evt_inv_akai_cold:lease'] },
+        result: '阿凯当晚就在窑厂门口拍了条视频："以后这里是柳溪村的冷库。"点赞不少。',
+      },
+      {
+        label: '村里入一小股，和他共担风险',
+        effects: { cash: -30000, exp: { invest: 3, operate: 2 }, trust: 2, setFlags: ['evt_inv_akai_cold:share'] },
+        result: '入股协议写了三页。阿凯说，亏了他的先赔，赚了村里先拿。',
+        hint: '村里要先垫钱',
+      },
+      {
+        label: '劝他再做半年小规模，验证了再来',
+        effects: { trust: 0, favor: { town: 1 } },
+        result: '阿凯点头，但没按住失望。三个月后他又来问了一次。',
+      },
+    ],
+  },
+  {
+    id: 'evt_inv_homestay',
+    category: 'invest',
+    monthRange: [14, 48],
+    when: (s) => !contract(s, 'homestay_co') && (built(s, 'mural') > 0 || built(s, 'arch') > 0 || built(s, 'viewpoint') > 0),
+    title: '文旅公司盯上东头老宅',
+    text: '一家文旅公司的人在东头老街转了两天，拍了二十间老宅的门楣。"租十五年，统一装修，做民宿。"问题是有六间宅子的产权说不清，陈家兄弟俩还在为祖屋吵。陈三公拄着拐杖在街口站了半晌，说："这些屋，是祖上的脸面。"',
+    actor: 'chensangong',
+    art: 'oldstreet',
+    options: [
+      {
+        label: '先请陈三公出面，把产权理清再谈',
+        effects: { favor: { clan: 4 }, exp: { mediate: 2 }, setFlags: ['evt_inv_homestay:title'] },
+        result: '祠堂里开了一天会。老宅的主人们按手印写了字据，陈三公满意地点点头。',
+      },
+      {
+        label: '同意公司先租产权清楚的十四间',
+        effects: { cash: 15000, trust: 0, exp: { invest: 2 }, setFlags: ['evt_inv_homestay:part'] },
+        result: '先走一部分，装修队进场那天，老街第一次热闹得像过节。',
+      },
+      {
+        label: '拒绝：老宅不卖不租',
+        effects: { favor: { clan: 3 }, trust: 1, eval: -1 },
+        result: '公司的人转去了隔壁村。老街一如既往地安静，有人庆幸，有人叹气。',
+      },
+    ],
+  },
+  {
+    id: 'evt_inv_chemical',
+    category: 'invest',
+    monthRange: [18, 50],
+    when: (s) => !contract(s, 'chemical') && s.cash < 120000,
+    title: '省道边的小化工厂',
+    text: '省道边二十亩地，租金给得比谁都高。来人自称"工艺顾问"，话说得轻巧："环评走流程，十年租期，村里每年多二十万。"他又补了一句，"你个人的辛苦，我们也想表示。"村账上的窟窿，你比谁都清楚。',
+    actor: 'wangzong',
+    options: [
+      {
+        label: '按招商流程谈：先做环评，再看租金',
+        effects: { exp: { invest: 2 }, eval: 1, setFlags: ['evt_inv_chemical:process'] },
+        result: '对方一听要先做环评，语气立刻凉了。你把谈判记录归了档。',
+      },
+      {
+        label: '婉拒：这种厂不进柳溪',
+        effects: { trust: 2, eval: -1 },
+        result: '来人客气地道别。隔壁村后来接下了这单，省道边多了一股说不清的味。',
+      },
+      {
+        label: '同意落地，另谈一笔"顾问费"',
+        gray: true,
+        effects: { private: 20000, slip: 20, evidence: { physical: 8, witness: 6 }, setFlags: ['evt_inv_chemical:fee'] },
+        hint: '拿到：一笔私房钱，村里多一笔租金；留下：经手人不止一个；风声明显上升，厂子一出事你是第一个被问的人',
+        delayed: { months: 10, text: '省道边的厂子被人举报排污，来调查的人问起了当初是谁点的头。', effects: { trust: -5, eval: -4, slip: 8, evidence: { witness: 6 } } },
+        result: '你按下了签字笔。多出来的那一笔钱，从此压在心上。',
+      },
+    ],
+  },
+  {
+    id: 'evt_inv_pig_smell',
+    category: 'invest',
+    monthRange: [8, 58],
+    months: [6, 7, 8, 9],
+    when: (s) => running(s, 'pig_farm'),
+    title: '南头的人闻到了味',
+    text: '夏天风向一转，猪场的味道顺着河谷飘到了南头。林家的阿嫂举着孩子的作业本冲进村部：窗子关了也没用，孩子夜里吐。王总的经理打来电话，说"已经加了除臭设备"。',
+    actor: 'wangzong',
+    art: 'pigfarm',
+    options: [
+      {
+        label: '亲自带人去猪场检查，要求限期整改',
+        effects: { trust: 2, eval: 1, exp: { admin: 2 }, favor: { boss: -2 }, setFlags: ['evt_inv_pig_smell:inspect'] },
+        result: '你拿着村民的投诉清单站在猪场门口。王总让人加了两台设备，味道淡了些。',
+      },
+      {
+        label: '请王总出一笔补偿，发给受影响的几户',
+        effects: { trust: 2, cash: 6000, families: [{ id: 'lin_da', mood: 5 }], setFlags: ['evt_inv_pig_smell:comp'] },
+        result: '补偿金不多，但是发到了手上。阿嫂收下了，说"下次别等孩子病了"。',
+      },
+      {
+        label: '劝村民忍一忍，猪场是全村的饭碗',
+        effects: { trust: -5, eval: 1, allMood: -2, setFlags: ['evt_inv_pig_smell:endure'] },
+        result: '会开完，村民们陆续走了。有人在门口说：他自己的娃不住那一头。',
+      },
+      {
+        label: '压下投诉，别让镇上知道',
+        gray: true,
+        effects: { eval: 2, trust: -3, slip: 9, evidence: { witness: 6, gossip: 4 }, setFlags: ['evt_inv_pig_smell:hush'] },
+        hint: '拿到：这一季考核不受影响；留下：几户上访的村民是证人；风声 +，味道一直在，事会再冒出来',
+        delayed: { months: 3, text: '有人把猪场的污水沟拍成了视频，传进了村群。', effects: { trust: -4, slip: 6, evidence: { physical: 4, gossip: 6 } } },
+        result: '投诉单被你压在了抽屉底下。味道可压不住。',
+      },
+    ],
+  },
+  {
+    id: 'evt_inv_fruit_coop',
+    category: 'invest',
+    monthRange: [10, 46],
+    when: (s) => !contract(s, 'fruit_coop') && (built(s, 'orchard') > 0 || s.trust >= 55),
+    title: '水果合作社的老板来了',
+    text: '一个满手老茧的中年人说，他在邻县办了十年水果合作社，想来柳溪村签三百亩果园，保底收购价，村民可以入股。他带来的不是方案书，而是一篮自家的枇杷："你们尝尝。"七婶尝了一个，说比村里的甜。',
+    actor: 'qishen',
+    art: 'harvest',
+    options: [
+      {
+        label: '请他到邻县带几位村民去看看，再定',
+        effects: { trust: 2, cash: -2000, exp: { invest: 2 }, setFlags: ['evt_inv_fruit_coop:visit'] },
+        result: '五个村民坐着面包车去了邻县。回来时三个人说好，一个人说再看看，一个人带回了苗子。',
+      },
+      {
+        label: '同意试种一百亩，一年后再扩',
+        effects: { cash: 6000, trust: 1, exp: { operate: 2 }, setFlags: ['evt_inv_fruit_coop:trial'] },
+        result: '一百亩不大，但农户有了盼头。合作社的人说，一年后看数。',
+      },
+      {
+        label: '嫌规模小，不接',
+        effects: { eval: -1 },
+        result: '老板拎着空篮子走了，那篮枇杷让七婶惦记了好几天。',
+      },
+    ],
+  },
+];

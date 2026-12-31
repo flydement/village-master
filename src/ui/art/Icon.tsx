@@ -1,0 +1,345 @@
+import { useMemo } from 'react';
+import { PxSvg, fromArt, type Px } from './px';
+
+export type IconName =
+  | 'cash' | 'trust' | 'eval' | 'slip' | 'energy' | 'map' | 'people' | 'ledger'
+  | 'project' | 'board' | 'phone' | 'stamp' | 'house' | 'road' | 'factory' | 'tree';
+
+export const ICON_NAMES: IconName[] = [
+  'cash', 'trust', 'eval', 'slip', 'energy', 'map', 'people', 'ledger',
+  'project', 'board', 'phone', 'stamp', 'house', 'road', 'factory', 'tree',
+];
+
+const PAL: Record<string, string> = {
+  k: '#2b2118', w: '#fffaf0', l: '#f1e6c8', y: '#f2c94c', Y: '#c8962c',
+  r: '#d2483a', R: '#8c2a22', g: '#5bb36f', G: '#2f7a4d', b: '#5aa0d6', B: '#2c5f8f',
+  n: '#a8743e', N: '#5f3d1f', s: '#aeb8bc', S: '#5f6b72', o: '#ee8f33', p: '#f4a7b6', t: '#e8b98c',
+};
+
+// 每个图标 16x16，k 为 1px 深色描边。
+const ART: Record<IconName, string[]> = {
+  // 铜钱（外圆内方孔）
+  cash: [
+    '................',
+    '.....kkkkkk.....',
+    '...kkyyyyyykk...',
+    '..kyyyyyyyyyyk..',
+    '.kyyyyyyyyyyyYk.',
+    '.kyyyykkkkyyyYk.',
+    '.kyyyykkkkyyyYk.',
+    '.kyyyykkkkyyyYk.',
+    '.kyyyykkkkyyyYk.',
+    '.kyyyyyyyyyyYYk.',
+    '.kyyyyyyyyyYYYk.',
+    '..kyyyyyyyYYYk..',
+    '...kkYYYYYYkk...',
+    '.....kkkkkk.....',
+    '................',
+    '................',
+  ],
+  // 民心：红心
+  trust: [
+    '................',
+    '..kkkk....kkkk..',
+    '.krrrrk..krrrrk.',
+    'krrwwrrkkrrrrrRk',
+    'krrwrrrrrrrrrrRk',
+    'krrrrrrrrrrrrrRk',
+    'krrrrrrrrrrrrrRk',
+    '.krrrrrrrrrrrRk.',
+    '..krrrrrrrrrRk..',
+    '...krrrrrrrRk...',
+    '....krrrrrRk....',
+    '.....krrrRk.....',
+    '......krRk......',
+    '.......kk.......',
+    '................',
+    '................',
+  ],
+  // 上级分：五角星
+  eval: [
+    '................',
+    '.......kk.......',
+    '......kyyk......',
+    '......kyyk......',
+    '.....kyyyyk.....',
+    'kkkkkkyyyyYkkkkk',
+    'kyyyyyyyyyyyyYYk',
+    '.kyyyyyyyyyyYYk.',
+    '..kyyyyyyyyYYk..',
+    '...kyyyyyyYYk...',
+    '...kyyyyyyYYk...',
+    '..kyyyYkkYyYYk..',
+    '..kyyYk..kYYYk..',
+    '.kyYYk....kYYk..',
+    '.kkkk......kkk..',
+    '................',
+  ],
+  // 风声：飘动的风与耳朵线
+  slip: [
+    '................',
+    '....kkkkkk......',
+    '...kbbbbbbkk....',
+    '..kbwwwwbbbbk...',
+    '.kkkkkkkkkkbbk..',
+    '..........kbbk..',
+    '.kkkkkkkkkkbk...',
+    'kbbbbbbbbbbk....',
+    'kbwwwwwwbbbkkkk.',
+    '.kkkkkkkkkkbbbbk',
+    '..........kbwwbk',
+    '..kkkkkkkkkbbbk.',
+    '.kbbbbbbbbbbkk..',
+    '.kkkkkkkkkkk....',
+    '................',
+    '................',
+  ],
+  // 精力：闪电
+  energy: [
+    '................',
+    '.......kkkkk....',
+    '......kyyyyk....',
+    '.....kyyyyk.....',
+    '....kyyyyk......',
+    '...kyyyyyyyk....',
+    '..kyyyyyyyYk....',
+    '..kkkkkyyYk.....',
+    '.......kyYk.....',
+    '......kyYk......',
+    '......kYYk......',
+    '.....kYYk.......',
+    '.....kYk........',
+    '....kYk.........',
+    '....kk..........',
+    '................',
+  ],
+  // 地图：折叠地图
+  map: [
+    '................',
+    '................',
+    '.kkkkkkkkkkkkkk.',
+    'kllggkllbbkllgk.',
+    'kllgGkllbbkllGk.',
+    'kllgGklbbbkllGk.',
+    'klllGkkbbbbkllk.',
+    'klllllkbbbkgllk.',
+    'kllrllklbbkgGlk.',
+    'klrrrlklbbkGGlk.',
+    'kllrllklbkklllk.',
+    '.kkkkkkkkkkkkkk.',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
+  // 村民：两个人头肩
+  people: [
+    '................',
+    '....kkk.........',
+    '...kkkkk..kkk...',
+    '...kttttk.kkkk..',
+    '...kttttk.kttk..',
+    '....kttk..kttk..',
+    '.kkkkkkkkkkkkkk.',
+    'kbbbbbbkkrrrrrrk',
+    'kbbbbbbbkrrrrrRk',
+    'kbbbbbbbkrrrrrRk',
+    'kbbbbbbbkrrrrrRk',
+    'kBBBBBBBkRRRRRRk',
+    '.kkkkkkkkkkkkkk.',
+    '................',
+    '................',
+    '................',
+  ],
+  // 账本：蓝皮账簿
+  ledger: [
+    '................',
+    '..kkkkkkkkkkkk..',
+    '.kBBBBBBBBBBBBk.',
+    '.kBkkkkkkkkkkBk.',
+    '.kBklllllllllkk.',
+    '.kBklkklkklklkk.',
+    '.kBklllllllllkk.',
+    '.kBklkklkklklkk.',
+    '.kBklllllllllkk.',
+    '.kBklkklkkllrkk.',
+    '.kBklllllllllkk.',
+    '.kBkkkkkkkkkkBk.',
+    '.kBBBBBBBBBBBBk.',
+    '..kkkkkkkkkkkk..',
+    '................',
+    '................',
+  ],
+  // 项目：施工安全帽
+  project: [
+    '................',
+    '................',
+    '......kkkk......',
+    '....kkyyyykk....',
+    '...kyyyyyyyyk...',
+    '..kyyywyyyyyyk..',
+    '..kyyyyyyyyyYk..',
+    '.kyyyyyyyyyyYYk.',
+    '.kyyyyyyyyyyYYk.',
+    'kkkkkkkkkkkkkkkk',
+    'kYYYYYYYYYYYYYYk',
+    '.kkkkkkkkkkkkkk.',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
+  // 公示栏：木牌
+  board: [
+    '................',
+    '.kkkkkkkkkkkkkk.',
+    'knnnnnnnnnnnnnNk',
+    'knlllllllllllnNk',
+    'knlkkkkkkkrrllNk',
+    'knlllllllllrllNk',
+    'knlkkkkkkkkkllNk',
+    'knllllllllllllNk',
+    'knlkkkkkkkllllNk',
+    'knlllllllllllLNk',
+    'knnnnnnnnnnnnnNk',
+    '.kkkkkNkkNkkkkk.',
+    '.....kNk.kNk....',
+    '.....kNk.kNk....',
+    '.....kkk.kkk....',
+    '................',
+  ],
+  // 手机
+  phone: [
+    '................',
+    '....kkkkkkkk....',
+    '...kSSSSSSSSk...',
+    '...kSbbbbbbSk...',
+    '...kSbwwbbbSk...',
+    '...kSbbbbbbSk...',
+    '...kSbkkkkbSk...',
+    '...kSbbbbbbSk...',
+    '...kSbkkkbbSk...',
+    '...kSbbbbbbSk...',
+    '...kSbbbbbbSk...',
+    '...kSSSSSSSSk...',
+    '...kSSSwwSSSk...',
+    '...kSSSSSSSSk...',
+    '....kkkkkkkk....',
+    '................',
+  ],
+  // 公章
+  stamp: [
+    '................',
+    '......kkkk......',
+    '.....kNnnNk.....',
+    '.....kNnnNk.....',
+    '......kNNk......',
+    '......kNNk......',
+    '....kkkNNkkk....',
+    '...kRrrrrrrRk...',
+    '...kRrrrrrrRk...',
+    '...kkkkkkkkkk...',
+    '..kkNNNNNNNNkk..',
+    '..kNnnnnnnnnNk..',
+    '..kkkkkkkkkkkk..',
+    '.rrrrrrrrrrrrrr.',
+    '.rrrr.rrrr.rrrr.',
+    '................',
+  ],
+  // 民居
+  house: [
+    '................',
+    '.......kk.......',
+    '......krrk......',
+    '.....krrrrk.....',
+    '....krrrrrrk....',
+    '...krrrrrrrrk...',
+    '..krrrrrrrrrRk..',
+    '.krrrrrrrrrrRRk.',
+    '.kkkkkkkkkkkkkk.',
+    '..klllllllllllk.',
+    '..klbbllllkkllk.',
+    '..klbbllllkNllk.',
+    '..klllllllkNllk.',
+    '..kllllllllkllk.',
+    '..kkkkkkkkkkkkk.',
+    '................',
+  ],
+  // 道路：透视土路与路沿
+  road: [
+    '................',
+    '................',
+    '.kk..........kk.',
+    '.kgk........kgk.',
+    '.kggk..kk..kggk.',
+    '..kgk..ky..kgk..',
+    '..kggk.kk.kggk..',
+    '...kgk.....kgk..',
+    '...kssk.kk.kssk.',
+    '....kssk.y.ksk..',
+    '....ksssk.kssk..',
+    '.....kssskkssk..',
+    '.....kssyssssk..',
+    '......kssssssk..',
+    '......kkkkkkkk..',
+    '................',
+  ],
+  // 工厂：烟囱+厂房
+  factory: [
+    '................',
+    '..........ss....',
+    '.........ssss...',
+    '..kk.....kSSk...',
+    '..kSk....kSSk...',
+    '..kSkkk..kSSk...',
+    '..kSSSSkkkSSk...',
+    '..kSSSSSSSSSSk..',
+    '.kkkkkkkkkkkkkk.',
+    '.kssssssssssssk.',
+    '.kswwswwswwswsk.',
+    '.kswwswwswwswsk.',
+    '.ksssssssNNsssk.',
+    '.kssssssskNNssk.',
+    '.kkkkkkkkkkkkkk.',
+    '................',
+  ],
+  // 树
+  tree: [
+    '................',
+    '.....kkkkkk.....',
+    '...kkgggggGkk...',
+    '..kgggwggggGGk..',
+    '.kgggggggggGGGk.',
+    '.kggggggggggGGk.',
+    '.kgggggggggGGGk.',
+    '..kggggggggGGk..',
+    '...kkgggGGGkk...',
+    '.....kkNNkk.....',
+    '......kNnk......',
+    '......kNnk......',
+    '......kNnk......',
+    '....kkkNnkkk....',
+    '................',
+    '................',
+  ],
+};
+
+const cache = new Map<IconName, Px>();
+function iconPx(name: IconName): Px {
+  let p = cache.get(name);
+  if (!p) {
+    p = fromArt(ART[name] ?? ART.cash, PAL);
+    cache.set(name, p);
+  }
+  return p;
+}
+
+/** 校验用：返回所有行长度不是 16 的图标名（开发期自检） */
+export function badIcons(): string[] {
+  return ICON_NAMES.filter((n) => ART[n].length !== 16 || ART[n].some((r) => r.length !== 16));
+}
+
+export function Icon(props: { name: IconName; size?: number }) {
+  const px = useMemo(() => iconPx(props.name), [props.name]);
+  return <PxSvg px={px} width={props.size ?? 32} title={props.name} style={{ display: 'inline-block', verticalAlign: 'middle' }} />;
+}

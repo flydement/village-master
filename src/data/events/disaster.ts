@@ -1,3 +1,235 @@
 import type { EventCard } from '../../engine/types';
-// 【桩】
-export const EVENTS_DISASTER: EventCard[] = [];
+import { built, flag } from './helpers';
+
+// V2 事件乙线：自然灾害 8 张，用 months 限季节。
+export const EVENTS_DISASTER: EventCard[] = [
+  {
+    id: 'evt_dis_spring_drought',
+    category: 'disaster',
+    monthRange: [3, 50],
+    months: [3, 4, 5],
+    when: (s) => built(s, 'well') + built(s, 'canal') < 2,
+    title: '春旱',
+    text: '三月以来没有一场像样的雨。河滩露出白石头，陈大根蹲在田头，捏起一把土，土在指缝间簌簌流走。育秧的水田裂出了细纹，水渠里只剩一指深。',
+    actor: 'chen_dagen',
+    art: 'drought',
+    building: 'canal',
+    options: [
+      {
+        label: '组织抽水，村里出柴油钱，分片轮灌',
+        effects: { cash: -8000, trust: 3, exp: { admin: 2 }, setFlags: ['evt_dis_spring_drought:pump'] },
+        result: '三台抽水机轮着转了一个礼拜，抽水的人一夜没合眼，秧苗保住了。',
+      },
+      {
+        label: '向镇上申请抗旱补助',
+        effects: { cash: 10000, eval: 1, energy: -1, favor: { town: -1 }, setFlags: ['evt_dis_spring_drought:apply'] },
+        result: '补助批了一半，赵副镇长说"下次早点报"。钱到账时，雨也终于来了。',
+      },
+      {
+        label: '让各家自己想办法',
+        effects: { trust: -4, allMood: -3 },
+        result: '有的人家守着井，有的人家守着天。村里为抢水吵了两回。',
+      },
+    ],
+  },
+  {
+    id: 'evt_dis_summer_flood',
+    category: 'disaster',
+    monthRange: [5, 56],
+    months: [6, 7, 8],
+    title: '夏汛',
+    text: '连着三天暴雨，柳溪河的水位涨过了河滩的石阶。凌晨两点，德顺叔打来电话：南头那段堤在渗水。村里的广播喇叭被你扯到最大，"各户注意，低洼户转移"。',
+    actor: 'deshun',
+    art: 'flood',
+    building: 'levee',
+    options: [
+      {
+        label: '亲自带队上堤，转移低洼户',
+        effects: { trust: 4, eval: 2, cash: -6000, exp: { admin: 2, mediate: 1 }, setFlags: ['evt_dis_summer_flood:lead'] },
+        result: '天亮时水退了半尺，三十一口人安全转到了学校。你的鞋里全是泥水。',
+        hint: '这一夜很累',
+      },
+      {
+        label: '防洪堤已建成，按预案值守',
+        effects: { trust: 2, eval: 3 },
+        require: (s) => built(s, 'levee') > 0,
+        requireText: '需要已建成防洪堤',
+        result: '堤稳稳地挡住了水。值班的人在村部喝了一晚上的姜茶。',
+      },
+      {
+        label: '电话指挥，自己留在村部',
+        effects: { trust: -3, eval: -1, cash: -15000 },
+        result: '水漫过了两户的院坝，损失不算大，但人们记得你没站到现场。',
+      },
+    ],
+  },
+  {
+    id: 'evt_dis_typhoon',
+    category: 'disaster',
+    monthRange: [7, 58],
+    months: [8, 9],
+    title: '台风过境',
+    text: '气象台一早发了红色预警，风把村口的横幅撕成两半。大棚的薄膜被掀起，呼呼地拍着骨架。李老师带着学生坐在教室里，窗户用胶带贴成了十字。',
+    actor: 'lilaoshi',
+    art: 'flood',
+    building: 'greenhouse',
+    options: [
+      {
+        label: '提前通知，组织加固大棚、转移危房户',
+        effects: { cash: -7000, trust: 3, eval: 1, exp: { admin: 2 }, setFlags: ['evt_dis_typhoon:prepare'] },
+        result: '风过后，村里只倒了两棵树和一座旧猪圈。有人说：多亏了你那几通电话。',
+      },
+      {
+        label: '只发预警，各家自己顾各家',
+        effects: { cash: -4000, trust: -1, allMood: -2 },
+        result: '大棚塌了一个，危房墙裂了一道缝。事不大，但有人觉得你"没怎么管"。',
+      },
+      {
+        label: '事后向镇上报灾，多报点损失争取补助',
+        gray: true,
+        effects: { cash: 12000, eval: -1, slip: 8, evidence: { physical: 4, witness: 4 }, setFlags: ['evt_dis_typhoon:inflate'] },
+        hint: '拿到：一笔多出来的补助；留下：灾情报表和实际对不上；风声 +，核灾时可能被翻出来',
+        delayed: { months: 6, text: '镇上派人复核灾情，对着报表一户一户核了一遍。', effects: { eval: -4, slip: 5, evidence: { physical: 4 } } },
+        result: '报表交上去了。赵副镇长的目光在数字上停了停。',
+      },
+    ],
+  },
+  {
+    id: 'evt_dis_rice_blast',
+    category: 'disaster',
+    monthRange: [8, 54],
+    months: [7, 8],
+    title: '稻瘟病',
+    text: '连阴雨之后，稻叶上冒出了菱形的褐斑。林大伯拎着一把病叶跑进村部，手在抖："再不喷药，一亩少收三成。"县里的农技员正好今天不在。',
+    actor: 'lin_da',
+    art: 'harvest',
+    options: [
+      {
+        label: '村里先垫钱买药，统一喷防',
+        effects: { cash: -9000, trust: 3, exp: { operate: 2 }, setFlags: ['evt_dis_rice_blast:spray'] },
+        result: '三天内全村喷了一遍。农技员后来来看，说控制得及时。',
+      },
+      {
+        label: '请农技员来现场培训，各户自己喷',
+        effects: { cash: -2000, trust: 1, exp: { operate: 1 }, energy: -1 },
+        result: '培训到场的人不多，但学会的人把办法带回了各家各户。',
+      },
+      {
+        label: '观望，雨停了可能就好了',
+        effects: { trust: -3, allMood: -3, cash: -2000 },
+        result: '病斑一圈一圈地扩大，受灾的几户田里减产明显，抱怨声不小。',
+      },
+    ],
+  },
+  {
+    id: 'evt_dis_hill_fire',
+    category: 'disaster',
+    monthRange: [10, 56],
+    months: [10, 11, 12],
+    title: '后山起了火',
+    text: '清明祭祖的纸灰还没冷透，后山坟地边又冒起了烟。风一吹，火舌顺着松针往坡上窜。陈三公拄着拐杖喊人，村里的青壮年抄着铁锹水桶往上跑。',
+    actor: 'chensangong',
+    options: [
+      {
+        label: '带人上山扑救，通知镇上消防队',
+        effects: { trust: 3, eval: 2, cash: -4000, exp: { admin: 2 }, setFlags: ['evt_dis_hill_fire:fight'] },
+        result: '火在天黑前压住了，烧了十来亩松林。人没事，只是你的眉毛被燎了一小截。',
+      },
+      {
+        label: '先组织疏散坡下三户，再等消防队',
+        effects: { trust: 2, eval: 1, cash: -2000 },
+        result: '消防车来得不快，火势没拦住，但没有人受伤。',
+      },
+      {
+        label: '追查是谁在山上烧纸，先问责',
+        effects: { trust: -3, favor: { clan: -4 } },
+        result: '追查的结果是几个老人。火后你们在祠堂里被陈三公训了半个钟头。',
+      },
+    ],
+  },
+  {
+    id: 'evt_dis_snow',
+    category: 'disaster',
+    monthRange: [12, 59],
+    months: [12, 1, 2],
+    title: '大雪压棚',
+    text: '一夜之间，雪下到了膝盖。凌晨的第一声响是大棚的骨架断了，接着又一声。七婶独居的瓦房顶上积了一层厚厚的白，老人的柴火早已烧尽。',
+    actor: 'qishen',
+    art: 'snow',
+    building: 'greenhouse',
+    options: [
+      {
+        label: '分组上棚扫雪，再挨家送炭给独居老人',
+        effects: { cash: -5000, trust: 4, exp: { admin: 1 }, setFlags: ['evt_dis_snow:sweep'] },
+        result: '七婶捧着炭盆不说话，眼眶红着。大棚保住了大半。',
+      },
+      {
+        label: '先保大棚，老人回头再说',
+        effects: { cash: -3000, trust: -2, eval: 1 },
+        result: '大棚保住了。七婶那天晚上是靠邻居送的被子过的，你后来知道了，心里不好受。',
+      },
+      {
+        label: '向镇上请求除雪物资',
+        effects: { cash: 5000, eval: 1, energy: -1, favor: { town: -1 } },
+        result: '物资第二天下午才到。你蹲在村部，一边拨电话一边看窗外的雪。',
+      },
+    ],
+  },
+  {
+    id: 'evt_dis_hail',
+    category: 'disaster',
+    monthRange: [4, 52],
+    months: [4, 5],
+    when: (s) => built(s, 'orchard') > 0 || built(s, 'greenhouse') > 0,
+    title: '冰雹砸了果园',
+    text: '十分钟的冰雹，蚕豆大小，打在铁皮屋顶上像放鞭炮。雨停之后，果园的青果落了一地，叶子被打得像筛子。阿凯默默蹲在地上捡，一个一个往筐里放。',
+    actor: 'akai',
+    art: 'harvest',
+    options: [
+      {
+        label: '组织抢收补种，村里补贴苗钱',
+        effects: { cash: -8000, trust: 3, exp: { operate: 2 }, setFlags: ['evt_dis_hail:replant'] },
+        result: '补种的苗一周后栽下。阿凯说，明年再看。',
+      },
+      {
+        label: '帮受灾户向保险公司报案',
+        effects: { cash: 4000, trust: 2, energy: -1, exp: { admin: 1 } },
+        result: '保险公司来了人，拍了照，理赔不多，但总算有了着落。',
+      },
+      {
+        label: '这是天灾，各家认命',
+        effects: { trust: -3, allMood: -2 },
+        result: '没人当面说你什么，但茶馆里的话题换成了"这个村长不大管事"。',
+      },
+    ],
+  },
+  {
+    id: 'evt_dis_landslide',
+    category: 'disaster',
+    monthRange: [6, 56],
+    months: [6, 7, 9],
+    when: (s) => built(s, 'village_road') > 0 || flag(s, 'evt_road_bid:envelope') > 0,
+    title: '暴雨冲垮了路肩',
+    text: '连夜暴雨，北坡那一段路肩被山水冲塌，露出下面空心的碎石层。早起上学的孩子们绕了二里地。有人在村群里发了照片，配了一句"这路修了才多久"。',
+    actor: 'laohei',
+    art: 'construction',
+    building: 'village_road',
+    options: [
+      {
+        label: '拉老黑来返工，质保期内不付钱',
+        effects: { trust: 2, eval: 1, cash: -2000, exp: { admin: 2 }, setFlags: ['evt_dis_landslide:warranty'] },
+        result: '老黑嘴上骂骂咧咧，机器却第二天就进场了。你把质保条款翻出来，指着第七条给他看。',
+      },
+      {
+        label: '村里出钱先抢修，保证孩子上学',
+        effects: { cash: -12000, trust: 3 },
+        result: '路修好了，孩子们不用绕路了。德顺叔在账上记下一笔，叹了口气。',
+      },
+      {
+        label: '等镇上派人来看',
+        effects: { trust: -3, eval: -1 },
+        result: '镇上的人来了一趟，说"回去研究"。孩子们又绕了两个星期的路。',
+      },
+    ],
+  },
+];

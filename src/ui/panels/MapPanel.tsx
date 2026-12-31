@@ -1,0 +1,133 @@
+import { useMemo, useState } from 'react';
+import type { BuildingCategory, BuildingDef, GameState, PlacedBuilding } from '../../engine/types';
+import { canBuild } from '../engine';
+import { VillageMapView, hasRealMap, type MapMode } from '../adapters';
+import { BLDGS, BUILDING_BY_ID } from '../data';
+import { useGame } from '../ctx';
+import { CATEGORY_NAME, CATEGORY_ORDER, CONTRACTORS, yuan } from '../format';
+import { Bar, Empty } from '../widgets';
+
+const LAYERS: Array<{ id: MapMode; label: string }> = [
+  { id: 'view', label: '现状' }, { id: 'build', label: '建设' }, { id: 'land', label: '用地' }, { id: 'mood', label: '心情' },
+];
+
+function defFacts(d: BuildingDef): string[] {
+  const out: string[] = [];
+  if (d.income) out.push(`每月进账 ${yuan(d.income)}`);
+  if (d.upkeep) out.push(`每月维护 ${yuan(d.upkeep)}`);
+  if (d.jobs) out.push(`岗位 ${d.jobs}`);
+  if (d.env > 0) out.push('环境 ▲'); else if (d.env < 0) out.push('环境 ▼');
+  const o = d.once;
+  if (o.trust) out.push(`民心 ${o.trust > 0 ? '+' : '−'}${Math.abs(o.trust)}`);
+  if (o.eval) out.push(`上级分 ${o.eval > 0 ? '+' : '−'}${Math.abs(o.eval)}`);
+  return out;
+}
+function builtCount(gs: GameState, id: string) { return gs.buildings.filter((b) => b.defId === id).length; }
+
+export function MapPanel({ selFamily }: { selFamily: string | null }) {
+  const { gs, run, openFamily, toast } = useGame();
+  const [mode, setMode] = useState<MapMode>('view');
+  const [cat, setCat] = useState<BuildingCategory>('infra');
+  const [defId, setDefId] = useState<string | null>(null);
+  const [contractor, setContractor] = useState<'open' | 'laohei' | 'cousin' | 'self'>('open');
+  const [tile, setTile] = useState<{ x: number; y: number } | null>(null);
+  const [selB, setSelB] = useState<string | null>(null);
+
+  const def = defId ? BUILDING_BY_ID[defId] : null;
+  const placing = def && def.w > 0 ? def.id : null;
+  const check = useMemo(() => {
+    if (!def) return null;
+    try { return def.w > 0 ? (tile ? canBuild(gs, def.id, tile.x, tile.y) : null) : canBuild(gs, def.id, 0, 0); } catch { return null; }
+  }, [gs, def, tile]);
+  const list = BLDGS.filter((b) => b.category === cat);
+  const selBuilding: PlacedBuilding | undefined = gs.buildings.find((b) => b.uid === selB);
+
+  const pickDef = (d: BuildingDef) => { setDefId(d.id); setTile(null); setMode('build'); setSelB(null); };
+  const sign = () => {
+    if (!def) return;
+    const r = run({ id: 'build', defId: def.id, x: tile?.x ?? 0, y: tile?.y ?? 0, contractor });
+    if (r.ok && !def.linear) { setDefId(null); setTile(null); }
+  };
+  const canSign = !!def && (def.w === 0 || !!tile) && (check ? check.ok : true);
+
+  return (
+    <div className="map-panel">
+      <div className="map-main">
+        <div className="map-tools">
+          <div className="seg small" role="group" aria-label="图层">
+            {LAYERS.map((l) => <button key={l.id} className={mode === l.id ? 'on' : ''} aria-pressed={mode === l.id} onClick={() => { setMode(l.id); if (l.id !== 'build') { setDefId(null); setTile(null); } }}>{l.label}</button>)}
+          </div>
+          <span className="map-hint">{mode === 'build' ? (placing ? '在地图上点选位置' : '从右侧选一项建设') : mode === 'land' ? '按片区看土地' : mode === 'mood' ? '绿＝心里热乎，红＝有怨气' : '点房子看这户人家'}</span>
+        </div>
+        <div className={`map-frame${hasRealMap ? '' : ' fallback'}`}>
+          <VillageMapView
+            state={gs} mode={mode} placing={placing} selected={selB ?? selFamily}
+            onTile={(x, y) => { if (placing) setTile({ x, y }); }}
+            onFamily={(id) => { if (!placing) openFamily(id); }}
+            onBuilding={(uid) => { if (!placing) { setSelB(uid); setMode((m) => (m === 'build' ? 'view' : m)); } }}
+            onLandmark={(id) => toast(`这里是：${id}`)}
+          />
+        </div>
+      </div>
+
+      <aside className="build-side">
+        <div className="build-tabs" role="tablist">
+          {CATEGORY_ORDER.map((c) => <button key={c} role="tab" aria-selected={cat === c} className={cat === c ? 'on' : ''} onClick={() => { setCat(c); setMode('build'); }}>{CATEGORY_NAME[c]}</button>)}
+        </div>
+        <ul className="build-list">
+          {list.length === 0 && <li><Empty icon="▲">这一类暂时没有可建的。</Empty></li>}
+          {list.map((b) => {
+            const n = builtCount(gs, b.id);
+            const locked = gs.month < b.unlockMonth;
+            const full = n >= b.max;
+            const poor = gs.cash < b.cost;
+            return (
+              <li key={b.id}>
+                <button className={`bcard${defId === b.id ? ' on' : ''}`} disabled={locked || full} onClick={() => pickDef(b)}>
+                  <span className="bc-top"><b>{b.name}</b><span className={`cost${poor ? ' poor' : ''}`}>{yuan(b.cost)}{b.linear ? '/格' : ''}</span></span>
+                  <span className="bc-sub">{locked ? `第 ${b.unlockMonth} 个月解锁` : full ? `已建满（${n}/${b.max}）` : `工期 ${b.months} 个月${b.w === 0 ? ' · 签字即可' : ` · ${b.w}×${b.h} 格`}${n ? ` · 已建 ${n}` : ''}`}</span>
+                  <span className="bc-desc">{b.desc}</span>
+                  {defFacts(b).length > 0 && <span className="facts">{defFacts(b).map((f) => <i key={f}>{f}</i>)}</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+
+        {def && (
+          <div className="sign-box">
+            <h3>{def.name}</h3>
+            <p className="muted">{def.w === 0 ? '网络工程，不占地块，直接签字。' : tile ? `位置 (${tile.x}, ${tile.y})${def.linear ? ' · 按格铺设，可连续点选' : ''}` : '先在地图上点一个位置。'}</p>
+            {check && !check.ok && <p className="warn-line">{check.text}</p>}
+            <div className="contractors" role="radiogroup" aria-label="承包方">
+              {CONTRACTORS.map((c) => (
+                <button key={c.id} role="radio" aria-checked={contractor === c.id} className={`ctr${contractor === c.id ? ' on' : ''}${c.gray ? ' gray' : ''}`} onClick={() => setContractor(c.id)}>
+                  <b>{c.name}</b><small>{c.desc}</small>{c.gray && <em>风声 +</em>}
+                </button>
+              ))}
+            </div>
+            <button className="btn primary block" disabled={!canSign} onClick={sign}>签字开工 · 耗 1 精力</button>
+          </div>
+        )}
+
+        {!def && selBuilding && <BuildingInfo b={selBuilding} onClose={() => setSelB(null)} />}
+      </aside>
+    </div>
+  );
+}
+
+function BuildingInfo({ b, onClose }: { b: PlacedBuilding; onClose: () => void }) {
+  const { run } = useGame();
+  const d = BUILDING_BY_ID[b.defId];
+  const total = d?.months ?? 1;
+  const ctr = CONTRACTORS.find((c) => c.id === b.contractor)?.name ?? '';
+  return (
+    <div className="sign-box">
+      <h3>{d?.name ?? b.defId}<button className="btn icon small" onClick={onClose} aria-label="收起">✕</button></h3>
+      <p className="muted">{b.left > 0 ? `在建 · 还剩 ${b.left} 个月` : `已建成（第 ${b.builtMonth} 个月）`} · 承包：{ctr}</p>
+      {b.left > 0 && <Bar value={total - b.left} max={total} tone="gold" label="工期" />}
+      <div className="mood-row"><span>质量 {b.quality}</span><Bar value={b.quality} label="质量" /></div>
+      {b.left > 0 && <button className="btn block" onClick={() => run({ id: 'inspect', buildingUid: b.uid })}>去工地检查 · 耗 1 精力</button>}
+    </div>
+  );
+}

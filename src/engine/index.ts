@@ -1,120 +1,62 @@
 // 引擎公共 API（契约）。UI 只能通过这里调用引擎。
 // 所有函数都是纯函数风格：不修改入参，返回新 state。
-// 【桩】引擎线负责实现；签名不得改动（要改先改 CONTRACT.md）。
-import type {
-  ActionDef,
-  ActionInput,
-  ActionResult,
-  Difficulty,
-  EndingId,
-  EventCard,
-  Gender,
-  GameState,
-  MonthReport,
-  Origin,
-  Season,
-  SlipTier,
-  YearReport,
-} from './types';
+import type { EndingId, GameState, MonthReport, Season, SlipTier, YearReport } from './types';
+import * as U from './util';
+import * as Ev from './events';
+import * as Ac from './actions';
+import * as Bd from './build';
+import * as St from './settle';
+import * as En from './endings';
+import * as Sv from './save';
+import * as Ns from './state';
 
 export * from './types';
-
-export interface NewGameOptions {
-  seed?: number;
-  origin: Origin;
-  difficulty: Difficulty;
-  chiefName: string;
-  gender: Gender;
-}
-
-const TODO = (): never => {
-  throw new Error('engine not implemented');
-};
+export type { NewGameOptions } from './state';
 
 /** 开局：建状态并抽第 1 月事件 */
-export function newGame(_o: NewGameOptions): GameState {
-  return TODO();
-}
+export const newGame = Ns.newGame;
 
 /** 当前要处理的事件（queue[0]），没有返回 null */
-export function currentEvent(_s: GameState): EventCard | null {
-  return TODO();
-}
-
+export const currentEvent = Ev.currentEvent;
 /** 选事件第 i 个选项 */
-export function chooseOption(_s: GameState, _i: number): { state: GameState; result: string } {
-  return TODO();
-}
-
+export const chooseOption = Ev.chooseOption;
 /** 该选项当前是否可选 */
-export function optionEnabled(_s: GameState, _i: number): boolean {
-  return TODO();
-}
+export const optionEnabled = Ev.optionEnabled;
 
 /** 所有行动定义 */
-export function actionDefs(): ActionDef[] {
-  return TODO();
-}
-
+export const actionDefs = Ac.actionDefs;
 /** 能否执行（含精力、目标合法性），不能时给原因 */
-export function checkAction(_s: GameState, _a: ActionInput): ActionResult {
-  return TODO();
-}
-
-export function doAction(_s: GameState, _a: ActionInput): { state: GameState; result: ActionResult } {
-  return TODO();
-}
-
+export const checkAction = Ac.checkAction;
+export const doAction = Ac.doAction;
 /** 建设合法性：地块、重叠、资金、上限、解锁月 */
-export function canBuild(_s: GameState, _defId: string, _x: number, _y: number): ActionResult {
-  return TODO();
-}
+export const canBuild = (s: GameState, defId: string, x: number, y: number) => Bd.canBuild(s, defId, x, y);
 
 /** queue 清空才可结束月份 */
-export function canEndMonth(_s: GameState): boolean {
-  return TODO();
-}
-
+export const canEndMonth = St.canEndMonth;
 /** 月末结算 → 进入下个月（抽新事件）。腊月出年报；第 60 月结算后判结局 */
-export function endMonth(_s: GameState): { state: GameState; report: MonthReport; year: YearReport | null } {
-  return TODO();
-}
+export const endMonth = (s: GameState): { state: GameState; report: MonthReport; year: YearReport | null } => St.endMonth(s);
+export const checkEnding = (s: GameState): EndingId | null => En.checkEnding(s);
 
-export function checkEnding(_s: GameState): EndingId | null {
-  return TODO();
-}
-
-export function slipTier(_slip: number): SlipTier {
-  return TODO();
-}
-export function slipLabel(_slip: number): string {
-  return TODO();
-}
+export const slipTier = (slip: number): SlipTier => U.slipTier(slip);
+export const slipLabel = (slip: number): string => U.slipLabel(slip);
 /** 「村里最近的说法」 */
-export function rumor(_s: GameState): string {
-  return TODO();
-}
-export function season(_month: number): Season {
-  return TODO();
-}
+export const rumor = (s: GameState): string => U.rumor(s);
+export const season = (month: number): Season => U.season(month);
 /** 例：「第一年 · 三月 · 春」 */
-export function monthLabel(_month: number): string {
-  return TODO();
-}
+export const monthLabel = (month: number): string => U.monthLabel(month);
 /** 当前「年度阶段」：摸底/找钱/上台阶/守成/交卷 */
-export function yearTheme(_month: number): string {
-  return TODO();
-}
+export const yearTheme = (month: number): string => U.yearTheme(month);
 /** 村子五项评分（0..100） */
-export function villageScores(_s: GameState): YearReport['scores'] {
-  return TODO();
-}
+export const villageScores = (s: GameState): YearReport['scores'] => En.villageScores(s);
 
-export const SAVE_KEY = 'cunzhang.save.v1';
-export function serialize(_s: GameState): string {
-  return TODO();
-}
+export const SAVE_KEY = Sv.SAVE_KEY;
+export const serialize = Sv.serialize;
 /** 读档并迁移；坏档返回 null */
-export function deserialize(_raw: string): GameState | null {
-  return TODO();
-}
+export const deserialize = Sv.deserialize;
+
+// ---- 额外导出（契约之外，UI 可选用） ----
+/** 谈判桌：对方当前接受这组条件的概率 0..1 */
+export { acceptChance } from './invest';
+/** 下个月起，建设最多可垫资（贷）多少 */
+export { borrowRoom } from './build';
+export { setData } from './data';

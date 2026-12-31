@@ -1,3 +1,562 @@
 import type { EventCard } from '../../engine/types';
-// 【桩】
-export const EVENTS_REQUESTS: EventCard[] = [];
+import { built, building, flag, picked, yearOf } from './helpers';
+
+// 村民诉求 20 张。人物名按户 id 拼音取名（陈老二、张叔……），D 线若改名需同步文案。
+const m = (id: string, mood: number) => ({ id, mood });
+
+export const EVENTS_REQUESTS: EventCard[] = [
+  {
+    id: 'evt_req_laolai_dibao',
+    category: 'request',
+    monthRange: [2, 30],
+    title: '老赖来要低保',
+    text: '老赖蹲在村部门口的台阶上，嘴里一口一个“村长年轻有为”，手里却拿着一张皱巴巴的申请。他家两个劳力，地却撂了荒。德顺叔在一旁咳了一声，没说话。',
+    actor: 'laolai',
+    options: [
+      {
+        label: '照批，占一个名额',
+        effects: { trust: -2, eval: 0, families: [m('laolai', 15)], setFlags: ['evt_req_laolai_dibao:granted'] },
+        hint: '名额一共只有 12 个',
+        result: '老赖满口谢恩，当天就在小卖部里说你是好人；排队等名额的几户脸色不太好。',
+      },
+      {
+        label: '拿到村民代表会上评议',
+        effects: { trust: 2, eval: 1, families: [m('laolai', -10)], energy: -1 },
+        hint: '耗费一点精力，但站得住脚',
+        result: '评议那晚吵了两个钟头，老赖没通过。他走时说了句“你们等着”，声音不大。',
+      },
+      {
+        label: '不批，给他安排一个保洁的公益岗',
+        effects: { trust: 1, cash: -600, families: [m('laolai', -3)], setFlags: ['evt_req_laolai_dibao:job'] },
+        hint: '每月 600 元，占公益岗名额',
+        result: '老赖苦着脸接了扫把。头一个月，村口干净得出奇；第二个月，他开始“腰疼”。',
+      },
+      {
+        label: '把名额先留给宗族里打过招呼的人家',
+        effects: { trust: -3, favor: { clan: 5 }, slip: 5, families: [m('laolai', -8)] },
+        gray: true,
+        hint: '风声 +',
+        result: '名单顺顺当当报上去了。老赖没吭声，只在兰姐的小卖部里多坐了半天。',
+      },
+    ],
+  },
+  {
+    id: 'evt_req_zhangshu_homestead',
+    category: 'request',
+    monthRange: [3, 30],
+    title: '张叔要宅基地',
+    text: '张叔的小儿子谈了对象，女方家只一句话：没有新房，不谈婚事。张叔指着屋后那块菜地说，就那一块，比标准多出三十来平，“都是自家的地，怕什么”。',
+    actor: 'zhang_shu',
+    options: [
+      {
+        label: '按标准面积批，超出的不给',
+        effects: { trust: 1, eval: 1, families: [m('zhang_shu', -3)], setFlags: ['evt_req_zhangshu_homestead:legal'] },
+        result: '张叔嘟囔着说“死脑筋”，还是按尺寸去打了地基。',
+      },
+      {
+        label: '先批了，超出部分以后再说',
+        effects: { trust: 1, families: [m('zhang_shu', 10)], favor: { clan: 2 }, setFlags: ['evt_req_zhangshu_homestead:overbuild'] },
+        hint: '以后可能有人来找麻烦',
+        result: '房子起得比谁家都快。隔壁几户远远地看着，没有说话。',
+      },
+      {
+        label: '劝他先翻修旧屋，村里补一点材料',
+        effects: { cash: -5000, trust: 2, families: [m('zhang_shu', 2)] },
+        hint: '花村里的钱，婚事能不能成不好说',
+        result: '张叔叹了口气，接下了水泥和瓦。婚事还在谈，旧屋倒是不漏雨了。',
+      },
+    ],
+  },
+  {
+    id: 'evt_req_akai_cold',
+    category: 'request',
+    monthRange: [6, 40],
+    when: (s) => !built(s, 'cold_storage') && !building(s, 'cold_storage'),
+    title: '阿凯要冷库',
+    text: '阿凯拎着一箱自家挑出来的杨梅进了村部，说夏天一场雨，两千斤果子就烂在地里了。“村里要是有间冷库，不光我，连后山那几户也能多卖几个钱。”他把手机里的订单一条条划给你看。',
+    actor: 'akai',
+    options: [
+      {
+        label: '答应立项，村里出地出一部分钱',
+        effects: { cash: -8000, trust: 2, eval: 1, favor: { clan: -1 }, setFlags: ['evt_req_akai_cold:yes'], exp: { operate: 1 } },
+        hint: '后面还要正式建冷库',
+        result: '阿凯一路小跑回去开了个线上预售。老周在会上说，钱花在一个人身上，要有个说法。',
+      },
+      {
+        label: '让他先租村里的老砖房，自己想办法',
+        effects: { cash: 3000, trust: 0, families: [m('akai', -2)], setFlags: ['evt_req_akai_cold:rent'] },
+        result: '老砖房租出去了，阿凯嫌它不通电，对着墙角拍了张照片就走了。',
+      },
+      {
+        label: '这事先放放，村里钱紧',
+        effects: { trust: -1, families: [m('akai', -8)] },
+        hint: '阿凯可能转去隔壁村',
+        result: '阿凯没吵，只说了句“那我去问问邻村”。',
+      },
+    ],
+  },
+  {
+    id: 'evt_req_qishen_light',
+    category: 'request',
+    monthRange: [1, 14],
+    title: '七婶家门口的灯',
+    text: '七婶家门口那盏灯坏了快一个月，她晚上不敢出门，倒痰盂都是摸黑去的。兰姐在小卖部里念叨了好几回，最后是她把话递到你耳朵里。',
+    actor: 'qishen',
+    options: [
+      {
+        label: '自己带个灯泡和梯子上门换',
+        effects: { trust: 2, energy: -1, families: [m('qishen', 12)], favor: { clan: 1 }, setFlags: ['evt_req_qishen_light:visited'] },
+        hint: '耗费一点精力',
+        result: '七婶塞给你一把花生，说她儿子在外头，这个月没打电话。',
+      },
+      {
+        label: '让电工老头去换，回头报销',
+        effects: { cash: -80, trust: 1, families: [m('qishen', 6)] },
+        result: '灯亮了，七婶却觉得你“忙”，没好意思多留。',
+      },
+      {
+        label: '记下，等路灯工程一起弄',
+        effects: { trust: -2, families: [m('qishen', -8)] },
+        hint: '没人理会，两个月后她会记着',
+        result: '七婶点点头，什么也没说。门口还是黑的。',
+      },
+    ],
+  },
+  {
+    id: 'evt_req_brothers_split',
+    category: 'request',
+    monthRange: [5, 36],
+    title: '两兄弟分家',
+    text: '陈大根和陈水发这对堂兄弟，一块儿守着老屋后的四亩水田。如今一个要分地，一个要分屋，各说各的理，吵到村部来。陈三公叼着烟袋，端坐在条凳上，“村长，你说句公道话。”',
+    actor: 'chen_dagen',
+    options: [
+      {
+        label: '请陈三公出面按老规矩分',
+        effects: { favor: { clan: 4 }, trust: 0, families: [m('chen_dagen', 2), m('chen_shuifa', -2)], setFlags: ['evt_req_brothers_split:clan'] },
+        result: '三公一锤定音，话说得慢。分是分了，水发那头满脸不服。',
+      },
+      {
+        label: '拿出地块图，当面丈量，对半分',
+        effects: { trust: 3, exp: { mediate: 2 }, energy: -1, families: [m('chen_dagen', -2), m('chen_shuifa', -2)] },
+        hint: '耗费一点精力',
+        result: '尺子一量，两边都挑不出理。回家的路上，两人谁都没和谁说话。',
+      },
+      {
+        label: '推给乡里的司法所，走程序',
+        effects: { trust: -2, eval: 1, families: [m('chen_dagen', -5), m('chen_shuifa', -5)] },
+        result: '司法所说排到下个月。兄弟俩在田埂上隔着水沟互相骂了一场。',
+      },
+    ],
+  },
+  {
+    id: 'evt_req_canal_chenermao',
+    category: 'request',
+    monthRange: [1, 30],
+    months: [3, 4],
+    when: (s) => !built(s, 'canal'),
+    title: '春耕的水渠堵了',
+    text: '清明前后，陈二毛家的两亩秧田等水等得着了急。渠里全是去年的烂泥和塑料袋，一眼望去分不清哪里是水。他把水鞋拎在手里，“村长，渠不通，秧就得晒死。”',
+    actor: 'chen_ermao',
+    options: [
+      {
+        label: '组织各户出工，三天清完',
+        effects: { trust: 2, energy: -1, exp: { admin: 1 }, families: [m('chen_ermao', 8)] },
+        hint: '耗费一点精力',
+        result: '三十多口人拿着铁锹挖了三天。渠里的水终于缓缓流了起来。',
+      },
+      {
+        label: '雇挖掘机一天弄完',
+        effects: { cash: -3000, trust: 1, families: [m('chen_ermao', 6)] },
+        result: '轰隆隆一上午，渠通了。有人嫌挖得太深，田边的泥沟差点垮了。',
+      },
+      {
+        label: '让他先自己疏通，村里给根水管',
+        effects: { cash: -400, trust: -1, families: [m('chen_ermao', -4)] },
+        result: '陈二毛骂骂咧咧去挖，挖到半截被邻居的田埂挡住了。',
+      },
+    ],
+  },
+  {
+    id: 'evt_req_door_road',
+    category: 'request',
+    monthRange: [4, 40],
+    when: (s) => !built(s, 'home_paths'),
+    title: '雨天门口的烂泥路',
+    text: '李老根家门口那条路，晴天一脚灰，雨天一脚泥。他家老太太前天摔了一跤，去卫生室敷了药。李老根一句话不说，把鞋底的泥敲在你面前的台阶上。',
+    actor: 'li_laogen',
+    options: [
+      {
+        label: '村里出沙石，老根家自己铺',
+        effects: { cash: -2500, trust: 1, families: [m('li_laogen', 5)] },
+        result: '沙石铺上去，隔壁几户有人探头：“我家门口怎么没有？”',
+      },
+      {
+        label: '承诺纳入入户路统一规划',
+        effects: { trust: 0, eval: 1, setFlags: ['evt_req_door_road:promised'], families: [m('li_laogen', 1)] },
+        hint: '要兑现，不然半年后有人来要说法',
+        delayed: { months: 6, text: '李老根又来问：入户路的事，什么时候动？', effects: { trust: -2, families: [m('li_laogen', -8)] } },
+        result: '老根点点头，将信将疑地收起了鞋刷。',
+      },
+      {
+        label: '让他先垫钱，等项目下来补',
+        effects: { trust: -3, families: [m('li_laogen', -10)] },
+        result: '李老根盯着你看了几秒，转身走了。第二天，他在村口和人说起这件事。',
+      },
+    ],
+  },
+  {
+    id: 'evt_req_medical',
+    category: 'request',
+    monthRange: [4, 54],
+    title: '孙老四的报销单',
+    text: '孙老四前年住了半个月院，一张张票据用橡皮筋捆着，叠了厚厚一沓。他不识字，只知道“说是能报”。你翻了翻，有两张日期对不上，字迹也潦草。',
+    actor: 'sun_laosi',
+    options: [
+      {
+        label: '陪他去镇上医保所，一张张补齐',
+        effects: { trust: 3, energy: -1, families: [m('sun_laosi', 12)], exp: { admin: 1 } },
+        hint: '耗费一点精力',
+        result: '往返三趟，终于办成。孙老四在村里逢人便说：村长跑断了腿。',
+      },
+      {
+        label: '从村里应急款补一部分，不走流程',
+        effects: { cash: -3000, trust: 1, eval: -1, families: [m('sun_laosi', 8)] },
+        result: '孙老四拿到钱，眼圈红了。德顺叔在账上多记了一行备注。',
+      },
+      {
+        label: '告诉他票据不合规，没法办',
+        effects: { trust: -2, families: [m('sun_laosi', -10)] },
+        result: '他没争辩，把橡皮筋重新捆好，一个人慢慢走回去。',
+      },
+    ],
+  },
+  {
+    id: 'evt_req_job',
+    category: 'request',
+    monthRange: [3, 36],
+    title: '想要个公益岗',
+    text: '林山家刚办完老人的丧事，欠了一屁股债。他蹲在村部外头抽了半包烟，终于开口：听说村里有护林的岗位，一个月六百，他想试试。巧的是，另一个人也在打听。',
+    actor: 'lin_shan',
+    options: [
+      {
+        label: '给林山，他最困难',
+        effects: { trust: 2, cash: -600, families: [m('lin_shan', 15)], setFlags: ['evt_req_job:linshan'] },
+        result: '林山咬着牙点头，说一定把山看好。另一边，有人在背后嘀咕你“偏心”。',
+      },
+      {
+        label: '抓阄，谁摸到算谁',
+        effects: { trust: 1, eval: 0, families: [m('lin_shan', -3)] },
+        result: '结果摸到别人，林山沉默了一晚。村里人都说：这样公平。',
+      },
+      {
+        label: '给宗族里推荐来的那位',
+        effects: { favor: { clan: 5 }, trust: -3, slip: 4, families: [m('lin_shan', -10)] },
+        gray: true,
+        hint: '风声 +',
+        result: '名额落定，推荐人满意。林山没再来，兰姐小卖部里却多了一桩闲话。',
+      },
+    ],
+  },
+  {
+    id: 'evt_req_school',
+    category: 'request',
+    monthRange: [13, 40],
+    when: (s) => s.students < 90,
+    title: '李老师的担忧',
+    text: '李老师拿着花名册来找你。这学期又走了六个孩子，跟着父母去了县城。教室里一年级、二年级合着上，后排的桌椅都落了灰。“镇上已经有风声，说要撤点并校，村长，你听说了吗？”',
+    actor: 'lilaoshi',
+    options: [
+      {
+        label: '承诺修缮教室，想办法把孩子留住',
+        effects: { cash: -6000, trust: 2, eval: 1, students: 3, setFlags: ['evt_req_school:keep'] },
+        hint: '后面还需要真正投钱',
+        result: '李老师的眼睛亮了一下。第二周，教室的窗玻璃就换上了新的。',
+      },
+      {
+        label: '劝李老师：撤并是大势，早做准备',
+        effects: { trust: -2, eval: 1, students: -2, families: [m('lilaoshi', -10)] },
+        result: '李老师把花名册合上，什么都没说。几位家长听说后，开始打听县城的学校。',
+      },
+      {
+        label: '去镇上打听，看能不能保一个教学点',
+        effects: { trust: 1, eval: 0, energy: -1, favor: { town: 2 }, setFlags: ['evt_req_school:ask'] },
+        hint: '耗费一点精力',
+        result: '赵副镇长答得含糊：“看你们村今后的表现。”',
+      },
+    ],
+  },
+  {
+    id: 'evt_req_express',
+    category: 'request',
+    monthRange: [20, 50],
+    when: (s) => !built(s, 'express_point'),
+    title: '快递点放在哪',
+    text: '村里网购的越来越多，快递车只肯停在省道边。兰姐想把小卖部旁边那间屋腾出来做取件点，阿凯则想放到村部里，“人流大”。两人都来找你，话说得客气，却互不让。',
+    actor: 'lanjie',
+    options: [
+      {
+        label: '放兰姐的小卖部',
+        effects: { trust: 1, cash: 1500, families: [m('lanjie', 10), m('akai', -5)] },
+        result: '取件的人顺手买瓶水、一包盐，小卖部的生意是肉眼可见地旺了。',
+      },
+      {
+        label: '放村部，收的租金归村集体',
+        effects: { cash: 4000, trust: 0, eval: 1, families: [m('lanjie', -6), m('akai', 4)] },
+        result: '村部门口多了个货架。兰姐在小卖部里放了句话：“村长一碗水端不平。”',
+      },
+      {
+        label: '两边都放，让他们自己去抢客',
+        effects: { trust: 1, families: [m('lanjie', 2), m('akai', 2)], exp: { operate: 1 } },
+        hint: '都不太满意',
+        result: '头一周两边各有三分之一的包裹，没人满意，也没人再来找你。',
+      },
+    ],
+  },
+  {
+    id: 'evt_req_qishen_care',
+    category: 'request',
+    monthRange: [10, 40],
+    title: '七婶病了',
+    text: '兰姐跑来告诉你：七婶有两天没出门了，门锁着，窗帘拉着。你敲开门，发现她躺在床上发着烧，水杯是空的。“别跟我儿子说，他在外头干活，不容易。”',
+    actor: 'qishen',
+    options: [
+      {
+        label: '送卫生室，并安排邻居轮流照看',
+        effects: { cash: -1200, trust: 3, families: [m('qishen', 15)], setFlags: ['evt_req_qishen_care:cared'] },
+        result: '输了三天液，七婶好多了。她握着你的手：“你比我儿子还勤。”',
+      },
+      {
+        label: '给她儿子打电话，让他回来',
+        effects: { trust: 1, families: [m('qishen', -3)], setFlags: ['evt_req_qishen_care:called'] },
+        hint: '三个月后见分晓',
+        delayed: { months: 3, text: '七婶的儿子回来过一趟，留了点钱又走了。七婶说，也好，也好。', effects: { trust: 1, families: [m('qishen', 3)] } },
+        result: '电话里那头沉默了很久，说“尽快”。',
+      },
+      {
+        label: '送点药和米，让她自己养着',
+        effects: { cash: -200, trust: -1, families: [m('qishen', 2)] },
+        result: '七婶说谢谢，但屋里连一口热汤也没有。',
+      },
+    ],
+  },
+  {
+    id: 'evt_req_student',
+    category: 'request',
+    monthRange: [8, 46],
+    months: [8, 9],
+    title: '孩子要不要去镇上读书',
+    text: '刘燕站在村小的门口，手里牵着孩子。她打算把孩子送去镇上的学校，说那边有英语课、有操场，“我不是嫌这里不好，我是怕耽误”。李老师远远站着，没有走过来。',
+    actor: 'liu_yan',
+    options: [
+      {
+        label: '劝她留下，保证给孩子多补一点课',
+        effects: { trust: 1, students: 1, energy: -1, families: [m('liu_yan', 2), m('lilaoshi', 4)] },
+        hint: '耗费一点精力',
+        result: '刘燕犹豫了很久，点头答应再看一学期。',
+      },
+      {
+        label: '尊重选择，帮她办转学证明',
+        effects: { trust: 1, students: -1, families: [m('liu_yan', 5), m('lilaoshi', -4)] },
+        result: '证明很快办好。李老师在窗边看了一会儿，转身回了教室。',
+      },
+      {
+        label: '提议村里和镇上学校结对，孩子轮着上课',
+        effects: { eval: 2, cash: -2000, students: 0, favor: { town: 2 } },
+        hint: '听上去漂亮，要有人真去落实',
+        result: '赵副镇长对这个说法很感兴趣，说可以写进材料。',
+      },
+    ],
+  },
+  {
+    id: 'evt_req_returnee',
+    category: 'request',
+    monthRange: [14, 36],
+    title: '黄思念想养鱼',
+    text: '黄思念在外地打了五年工，回来时背着一个旧包。他想承包村里的鱼塘，养一批黑鱼，“我算过了，一亩能比现在多挣一千五”。可那口塘原本是村集体一年的固定收入。',
+    actor: 'huang_sinian',
+    options: [
+      {
+        label: '承包给他，收租加分成',
+        effects: { cash: 6000, trust: 1, exp: { invest: 1 }, families: [m('huang_sinian', 12)], setFlags: ['evt_req_returnee:contracted'] },
+        hint: '养不好，租金也没着落',
+        result: '合同签了三年。他把塘边的草全除了，晚上睡在塘边的棚子里。',
+      },
+      {
+        label: '让他先试一半，另一半留着',
+        effects: { cash: 2500, trust: 1, families: [m('huang_sinian', 4)] },
+        result: '黄思念有点不甘，但还是答应了：“先干出点样子。”',
+      },
+      {
+        label: '塘不动，给他介绍别的出路',
+        effects: { trust: 0, families: [m('huang_sinian', -8)] },
+        result: '他在村口站了一会儿，又背起了那个旧包。',
+      },
+    ],
+  },
+  {
+    id: 'evt_req_west_light',
+    category: 'request',
+    monthRange: [18, 44],
+    when: (s) => !built(s, 'street_lights'),
+    title: '西头新村的夜路',
+    text: '张兰芳夜里去小卖部买东西，被一条狗吓了一跳，手里的酱油摔碎在路上。西头新村住的多是年轻人，晚归的不少，可那一段路连一盏灯也没有。她把一张按了二十几个手印的纸拍在桌上。',
+    actor: 'zhang_lanfang',
+    options: [
+      {
+        label: '先装十盏，其余分批',
+        effects: { cash: -12000, trust: 3, eval: 1, allMood: 1, families: [m('zhang_lanfang', 10)] },
+        result: '夜里，西头亮了一条细线。有人在朋友圈里拍了照，配文“终于”。',
+      },
+      {
+        label: '告诉她们路灯统一立项，要等',
+        effects: { trust: -1, families: [m('zhang_lanfang', -4)], setFlags: ['evt_req_west_light:wait'] },
+        result: '她收好那张纸，说：“我们等着。”',
+      },
+      {
+        label: '让她们自己凑钱，村里补一半',
+        effects: { cash: -6000, trust: 0, families: [m('zhang_lanfang', 2)] },
+        result: '凑钱的过程吵了几场，灯最后装上了，有人再不肯多说一句。',
+      },
+    ],
+  },
+  {
+    id: 'evt_req_dibao_review',
+    category: 'request',
+    monthRange: [11, 58],
+    months: [11, 12],
+    when: (s) => yearOf(s) >= 2,
+    title: '低保年终复评',
+    text: '快到年底，低保名单要复评。有人家里盖了新房还在领，有人病倒了却没在名单上。德顺叔把名册摊在桌上，铅笔在几个名字旁画了圈，抬头看你：“这次要不要动？”',
+    actor: 'deshun',
+    options: [
+      {
+        label: '公开评议，现场亮名单',
+        effects: { trust: 3, eval: 2, energy: -1, exp: { admin: 1 }, setFlags: ['evt_req_dibao_review:open'] },
+        hint: '耗费一点精力，有人会不高兴',
+        result: '会上有人拍了桌子，也有人悄悄鼓了掌。名单最后少了两户，多了一户。',
+      },
+      {
+        label: '维持原样，不惹麻烦',
+        effects: { trust: -2, eval: -1 },
+        result: '该领的还领着，不该领的也还领着。德顺叔把名册合上，没说话。',
+      },
+      {
+        label: '照顾几位和自己走得近的',
+        effects: { favor: { clan: 3 }, trust: -3, slip: 6, evidence: { witness: 1 } },
+        gray: true,
+        hint: '风声 +',
+        result: '名单送上去了。德顺叔把铅笔放下，没再看你。',
+      },
+    ],
+  },
+  {
+    id: 'evt_req_laolai_again',
+    category: 'request',
+    monthRange: [6, 44],
+    when: (s) => picked(s, 'evt_req_laolai_dibao') >= 2 || flag(s, 'evt_req_laolai_dibao:job') > 0,
+    title: '老赖又来了',
+    text: '这回老赖没蹲在门口，而是直接坐进了村部的椅子。他说腰疼，说孩子没钱补课，说政府不管穷人。嗓门不小，窗外已经围了几个看热闹的。',
+    actor: 'laolai',
+    options: [
+      {
+        label: '耐心听完，答应帮他找个零工',
+        effects: { trust: 1, energy: -1, families: [m('laolai', 5)] },
+        hint: '耗费一点精力',
+        result: '老赖喝了你的茶，说了半个钟头的苦，最后收下了一条路子。',
+      },
+      {
+        label: '给点钱打发，让他别在这里闹',
+        effects: { cash: -500, trust: -2, families: [m('laolai', 8)], setFlags: ['evt_req_laolai_again:paid'] },
+        hint: '有人在看，下回他还会来',
+        result: '老赖揣着钱走了。围观的人散开，眼里的意思你看得懂。',
+      },
+      {
+        label: '请他到村务公开栏前，把规矩一条条读给他听',
+        effects: { trust: 2, eval: 1, families: [m('laolai', -8)] },
+        result: '老赖听了一会儿，脸色黑了。围观的人安静了，有人点头。',
+      },
+    ],
+  },
+  {
+    id: 'evt_req_canteen',
+    category: 'request',
+    monthRange: [36, 54],
+    when: (s) => !built(s, 'elder_canteen'),
+    title: '陈桂英的一碗热饭',
+    text: '陈桂英八十一岁，一个人住在东头老街。她说不是没钱，是一个人开火不值当，常常一碗凉饭对付一天。几个老人在祠堂前晒太阳，都在等你这句话。',
+    actor: 'chen_guiying',
+    options: [
+      {
+        label: '办起养老食堂，每天两顿',
+        effects: { cash: -12000, trust: 4, eval: 2, allMood: 1, families: [m('chen_guiying', 15)] },
+        hint: '每月都要有钱撑着',
+        result: '祠堂边的灶台开了火，老人们端着碗排队，笑声比锅气还暖。',
+      },
+      {
+        label: '先让几户邻居轮流送饭',
+        effects: { trust: 1, favor: { clan: 2 }, families: [m('chen_guiying', 5)] },
+        result: '送了两周，送饭的人开始互相推。陈桂英说，别麻烦人家了。',
+      },
+      {
+        label: '只给困难老人补点米油',
+        effects: { cash: -1500, trust: 0, families: [m('chen_guiying', 2)] },
+        result: '米油发下去了，没有人再提热饭的事。',
+      },
+    ],
+  },
+  {
+    id: 'evt_req_repair',
+    category: 'request',
+    monthRange: [6, 50],
+    months: [6, 7, 8],
+    title: '土坯房漏雨',
+    text: '连着下了四天雨，王翠花家的土坯房北墙裂出一道手指宽的缝，夜里能听见泥水往下滴。她抱着孙子睡在没漏的那半边炕上，“村长，我不要多的，只要不塌”。',
+    actor: 'wang_cuihua',
+    options: [
+      {
+        label: '立刻组织加固，村里出材料',
+        effects: { cash: -4000, trust: 3, families: [m('wang_cuihua', 15)] },
+        result: '当天下午就有人搭了梯子。墙缝抹上水泥，翠花拉着你的袖子说不出话。',
+      },
+      {
+        label: '帮她申请危房改造，等批复',
+        effects: { eval: 1, trust: 0, families: [m('wang_cuihua', -2)], setFlags: ['evt_req_repair:apply'] },
+        hint: '批下来前，人先要有地方住',
+        delayed: { months: 4, text: '危房改造的补助款批下来了，王翠花拿着通知，在村口哭了一阵。', effects: { cash: -2000, trust: 2, eval: 1, families: [m('wang_cuihua', 12)] } },
+        result: '你让她先去亲戚家住几天，表格交了上去。',
+      },
+      {
+        label: '劝她搬去村里的老砖房暂住',
+        effects: { trust: 0, families: [m('wang_cuihua', -4)] },
+        result: '老砖房阴冷，但不漏雨。翠花沉默着收拾了被褥。',
+      },
+    ],
+  },
+  {
+    id: 'evt_req_final_wish',
+    category: 'request',
+    monthRange: [52, 58],
+    title: '最后一张心愿单',
+    text: '周小琴把一张写满字的红纸贴在村部门口，上面是村里人这几年一直念叨的事：路灯再亮点、渠再清一清、老人的药费、孩子的操场。纸角被风吹得卷起来。你读到最后，发现有几条已经办了，有几条还空着。',
+    actor: 'zhou_xiaoqin',
+    options: [
+      {
+        label: '挑最紧要的三条，余下的写进交接清单',
+        effects: { cash: -8000, trust: 3, eval: 1, setFlags: ['evt_req_final_wish:three'] },
+        result: '你把三条圈出来，把另一份清单留给下一任。有人点头：这才叫说话算数。',
+      },
+      {
+        label: '全应承下来，先稳住人心',
+        effects: { trust: 2, eval: -1, setFlags: ['evt_req_final_wish:all'] },
+        hint: '换届后可能被翻出来',
+        result: '红纸前热闹了一阵。德顺叔低声说：“应承得多，兑现得少，最伤人。”',
+      },
+      {
+        label: '如实说：有些事这一任办不到',
+        effects: { trust: 1, eval: 0, families: [m('zhou_xiaoqin', -3)] },
+        result: '有人叹气，有人说你实在。那张红纸被人悄悄揭下来，叠好收走了。',
+      },
+    ],
+  },
+];
+

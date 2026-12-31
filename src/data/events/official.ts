@@ -1,3 +1,343 @@
 import type { EventCard } from '../../engine/types';
-// 【桩】
-export const EVENTS_OFFICIAL: EventCard[] = [];
+import { built, flag } from './helpers';
+
+// 上级 / 考核 12 张。年终排名卡每年一张，是「述职」，具体名次由引擎算。
+export const EVENTS_OFFICIAL: EventCard[] = [
+  {
+    id: 'evt_off_zhao_visit',
+    category: 'official',
+    monthRange: [3, 10],
+    title: '赵副镇长来看进度',
+    text: '赵副镇长的车停在村口，他没进村部，先沿着村道走了一圈，还在泥坑边站了一会儿。回来坐下，笑呵呵地问：“小村长，你这第一把火，烧在哪里了？”村部的茶杯在桌上，水还没凉。',
+    actor: 'zhaofu',
+    art: 'meeting',
+    options: [
+      {
+        label: '把一个月来的小事一件件讲清楚',
+        effects: { eval: 2, trust: 1, favor: { town: 2 }, exp: { admin: 1 } },
+        result: '赵副镇长听完，点点头：“踏实。就是不够亮。”',
+      },
+      {
+        label: '说想先修村道，请镇上支持',
+        effects: { eval: 1, favor: { town: 3 }, setFlags: ['evt_off_zhao_visit:road'] },
+        hint: '要兑现，镇上记着',
+        result: '赵副镇长眼睛一亮：“这个好，有抓手。”临走时，他拍了拍你的肩。',
+      },
+      {
+        label: '把没办成的事也摊开说',
+        effects: { eval: -1, trust: 2, favor: { town: -1 } },
+        result: '赵副镇长的笑容没变，但茶杯放得很轻。',
+      },
+    ],
+  },
+  {
+    id: 'evt_off_rank_y1',
+    category: 'official',
+    monthRange: [12, 12],
+    months: [12],
+    title: '第一年述职：摸底年',
+    text: '腊月，镇上开年终述职会。十二个村的村主任依次站起来，念着相似的数字。你的发言排在第七个。会议室暖气开得很足，有人在低头看手机，有人在盯着你的稿子。',
+    actor: 'zhaofu',
+    options: [
+      {
+        label: '实事求是：成绩与不足一起讲',
+        effects: { eval: 2, trust: 2, exp: { admin: 1 } },
+        result: '台下有人记了笔记。赵副镇长点了点头：“这个村长实在。”',
+      },
+      {
+        label: '突出亮点，不足轻轻带过',
+        effects: { eval: 4, trust: 0, favor: { town: 2 } },
+        result: '掌声不少，散会时有人拉着你的手说“年轻有为”。',
+      },
+      {
+        label: '把集体收入的数字往上报一报',
+        effects: { eval: 6, slip: 8, evidence: { physical: 1 } },
+        gray: true,
+        hint: '风声 +，账面留痕',
+        result: '数字漂亮，排名往前挪了一位。德顺叔看到报表，没说话，把账本收了起来。',
+      },
+    ],
+  },
+  {
+    id: 'evt_off_rank_y2',
+    category: 'official',
+    monthRange: [24, 24],
+    months: [12],
+    title: '第二年述职：找钱年',
+    text: '又是腊月。去年你说要找钱，今年有人问：钱呢？赵副镇长在主席台上翻着材料，其他村的主任交头接耳。你的稿子有三页，翻到第二页时，有人咳了一声。',
+    actor: 'zhaofu',
+    options: [
+      {
+        label: '汇报招商进展，也讲清风险',
+        effects: { eval: 3, trust: 1, exp: { invest: 1 } },
+        result: '有人在底下点头。赵副镇长说：“做事不要怕难，也不要怕说难。”',
+      },
+      {
+        label: '把没落地的项目也说成“已对接”',
+        effects: { eval: 5, trust: -1, slip: 6 },
+        gray: true,
+        hint: '风声 +，往后得兑现',
+        result: '“已对接”三个字读起来很轻。坐在后排的德顺叔皱了皱眉。',
+      },
+      {
+        label: '少说项目，多讲村民生活的变化',
+        effects: { eval: 1, trust: 3 },
+        result: '数字不亮眼，但台下有人悄声说：“这个村，有人味。”',
+      },
+    ],
+  },
+  {
+    id: 'evt_off_rank_y3',
+    category: 'official',
+    monthRange: [36, 36],
+    months: [12],
+    title: '第三年述职：上台阶',
+    text: '第三年的述职会，墙上多了一块写着“重点推进村”的牌子。大家都等着听谁的项目最大、谁的环保最稳。你上台前，手心有些汗，稿子上的每一行字，都是你在这一年里亲手做过的。',
+    actor: 'zhaofu',
+    options: [
+      {
+        label: '汇报产业项目，如实讲污染与风险',
+        effects: { eval: 3, trust: 2, exp: { operate: 1 } },
+        result: '会后有人说：这个村长不藏事。',
+      },
+      {
+        label: '只讲成绩，风险一笔带过',
+        effects: { eval: 5, trust: -1, slip: 4 },
+        gray: true,
+        hint: '风声 +',
+        result: '台下掌声热烈。你知道，有些话不是不说，而是留着以后说。',
+      },
+      {
+        label: '把功劳让给老周和村班子',
+        effects: { eval: 2, trust: 2, favor: { clan: 2 }, exp: { admin: 1 } },
+        result: '老周愣了一下，脸上难得有了点笑意。',
+      },
+    ],
+  },
+  {
+    id: 'evt_off_rank_y4',
+    category: 'official',
+    monthRange: [48, 48],
+    months: [12],
+    title: '第四年述职：守成年',
+    text: '第四年，新鲜感褪了，问题也多了。镇上这次的考核表格比往年厚了一指，还加了一项“信访与舆情”。你把这一年的纠纷、上访、短视频评论，一页页夹在了稿子后面。',
+    actor: 'zhaofu',
+    options: [
+      {
+        label: '如实汇报矛盾化解的结果',
+        effects: { eval: 2, trust: 3, exp: { mediate: 1 } },
+        result: '赵副镇长翻着材料：“难得，肯把矛盾亮出来的村长不多。”',
+      },
+      {
+        label: '把信访数字压到最低再报',
+        effects: { eval: 5, slip: 10, evidence: { witness: 1 } },
+        gray: true,
+        hint: '风声 +',
+        result: '报表干干净净。知道实情的人没说话，但你知道他们都记着。',
+      },
+      {
+        label: '请几位村民代表一起上台说',
+        effects: { eval: 1, trust: 4, energy: -1 },
+        hint: '耗费一点精力，有点冒险',
+        result: '代表们讲得朴实，有人说了不太好听的话，会场安静了几秒。',
+      },
+    ],
+  },
+  {
+    id: 'evt_off_rank_y5',
+    category: 'official',
+    monthRange: [59, 60],
+    months: [11, 12],
+    title: '第五年述职：交卷',
+    text: '最后一次述职。台下坐着的，除了镇上的人，还有几位村民代表。你站在话筒前，想起这五年里的泥路、灯、冷库、孩子的作业本，还有那些没办成的事。稿子很厚，你却不太想念。',
+    actor: 'zhaofu',
+    art: 'epilogue',
+    options: [
+      {
+        label: '把五年账本摊开，一笔笔讲',
+        effects: { eval: 3, trust: 4, setFlags: ['evt_off_rank_y5:books'] },
+        hint: '若有糊涂账，会被一并翻出',
+        result: '台下很安静。有人点头，有人低头记，德顺叔把眼镜摘下来擦了擦。',
+      },
+      {
+        label: '只讲成绩和下一任的建议',
+        effects: { eval: 4, trust: 1 },
+        result: '数字漂亮，话说得得体。散会时，赵副镇长拍拍你：“有风度。”',
+      },
+      {
+        label: '感谢村民，不谈数字',
+        effects: { eval: -1, trust: 5, favor: { clan: 2 } },
+        result: '你只说了几句话，台下却有人红了眼睛。',
+      },
+    ],
+  },
+  {
+    id: 'evt_off_demo_point',
+    category: 'official',
+    monthRange: [18, 44],
+    when: (s) => s.eval >= 45 && (built(s, 'culture_square') > 0 || built(s, 'village_road') > 0 || built(s, 'street_lights') > 0),
+    title: '示范点申报',
+    text: '赵副镇长递来一张表：县里在评“美丽乡村示范点”，乡镇有一个推荐名额。他把表轻轻推到你面前，“你们村这两年有起色，不如试试。”表格后面要写十几项材料，还要接待检查组。',
+    actor: 'zhaofu',
+    options: [
+      {
+        label: '认真准备，把真实家底拿出来',
+        effects: { cash: -6000, eval: 4, trust: 1, energy: -1, favor: { town: 2 }, exp: { admin: 1 } },
+        hint: '耗费一点精力',
+        result: '检查组走了一圈，给的分数不算高，但没人挑出毛病。',
+      },
+      {
+        label: '把几条主路刷新一遍，门面做足',
+        effects: { cash: -15000, eval: 6, trust: -1, setFlags: ['evt_off_demo_point:face'] },
+        hint: '好看，但村民未必买账',
+        result: '路旁的墙新刷了白灰。检查组很满意，村民有人嘀咕钱花得冤。',
+      },
+      {
+        label: '婉拒，说村里底子薄',
+        effects: { eval: -2, trust: 1, favor: { town: -2 } },
+        result: '赵副镇长笑着收起表格，笑容里有一点“你这人不懂事”的意思。',
+      },
+    ],
+  },
+  {
+    id: 'evt_off_snap_check',
+    category: 'official',
+    monthRange: [8, 54],
+    months: [4, 5, 10, 11],
+    title: '突击检查',
+    text: '上午十点，镇上的检查组没打招呼就到了村口，带着一个小本子和一台相机。他们先看了垃圾房，又去翻村部的台账。老周在后面小声说：“台账上有几页还没补。”',
+    actor: 'laozhou',
+    options: [
+      {
+        label: '如实接待，缺的当场认',
+        effects: { eval: 1, trust: 1, exp: { admin: 1 } },
+        result: '检查组指出了三处问题，限期整改。态度倒是比预想的缓和。',
+      },
+      {
+        label: '连夜补台账，补到天亮',
+        effects: { eval: 3, energy: -1, trust: 0, slip: 3 },
+        gray: true,
+        hint: '风声 +',
+        result: '台账补得整整齐齐。日期有几处是新墨，德顺叔看了一眼，没说什么。',
+      },
+      {
+        label: '请检查组吃顿饭，拉拉关系',
+        effects: { cash: -800, eval: 2, favor: { town: 2 }, trust: -1 },
+        result: '饭桌上倒是热闹，村里人听说后各有各的议论。',
+      },
+    ],
+  },
+  {
+    id: 'evt_off_env_audit',
+    category: 'official',
+    monthRange: [24, 56],
+    when: (s) => s.contracts.some((c) => c.status === 'running' || c.status === 'building') || built(s, 'processing') > 0 || built(s, 'kiln_reuse') > 0,
+    title: '环保督察组进村',
+    text: '一辆白色的面包车停在村口，下来几个人，拿着采样瓶和测水仪，说是接到了信访。他们顺着河走了一圈，在排水口前站了很久。老周的脸色有点发灰。',
+    actor: 'laozhou',
+    options: [
+      {
+        label: '全程配合，如实陈述存在的问题',
+        effects: { eval: -1, trust: 2, cash: -5000, exp: { admin: 1 } },
+        result: '督察组留下整改清单，口气严厉，但没往上拔高。',
+      },
+      {
+        label: '临时叫停相关项目，先避过风头',
+        effects: { eval: 1, trust: 0, cash: -3000, setFlags: ['evt_off_env_audit:stop'] },
+        result: '机器停了三天，督察组走后又响了起来。村民说这叫“躲猫猫”。',
+      },
+      {
+        label: '托人去打听督察组的口风',
+        effects: { favor: { town: -2 }, eval: 2, slip: 10, evidence: { gossip: 1 } },
+        gray: true,
+        hint: '风声 +',
+        result: '消息打听到了，也被别人看见了。',
+      },
+    ],
+  },
+  {
+    id: 'evt_off_project_hint',
+    category: 'official',
+    monthRange: [8, 40],
+    title: '赵副镇长的暗示',
+    text: '赵副镇长喝着茶，顺口提了一句：县里最近有个乡村振兴的专项，钱不算多，但“跑得勤的人总能分到一点”。他没说让你去，却把电话号码念得很慢。',
+    actor: 'zhaofu',
+    options: [
+      {
+        label: '带着方案去县里跑一趟',
+        effects: { cash: 20000, eval: 2, favor: { town: 2 }, energy: -2, exp: { admin: 2 } },
+        hint: '耗费 2 点精力',
+        result: '跑了三天，才拿到一份“可研究”的批复。但申请表上多了村里的名字。',
+      },
+      {
+        label: '请赵副镇长顺便帮忙说说话',
+        effects: { cash: 10000, eval: 1, favor: { town: -1 }, trust: -1 },
+        hint: '人情欠下了，将来要还',
+        result: '赵副镇长很爽快：“好说，好说。”但下一次他要你办什么，你也不好推。',
+      },
+      {
+        label: '婉拒：先把手头事做好',
+        effects: { eval: 0, trust: 1, favor: { town: -1 } },
+        result: '赵副镇长挑了挑眉：“也行，稳扎稳打。”',
+      },
+    ],
+  },
+  {
+    id: 'evt_off_paperwork',
+    category: 'official',
+    monthRange: [6, 52],
+    title: '台账与表格',
+    text: '镇上发来一份新通知：每月要报十二张表格，从人居环境到安全隐患，连“村民满意度”都要附图。你的桌上摞了半尺厚。德顺叔推了推老花镜，“村长，这活不干，考核要扣分。”',
+    actor: 'deshun',
+    options: [
+      {
+        label: '亲自抓，一张张填好',
+        effects: { eval: 3, energy: -1, trust: -1, exp: { admin: 1 } },
+        hint: '耗费一点精力',
+        result: '表格交得整整齐齐，但你有三天没下过田。',
+      },
+      {
+        label: '让德顺叔和年轻人分着填',
+        effects: { eval: 2, trust: 0, families: [{ id: 'chen_xiuzhi', mood: 3 }] },
+        result: '效率不错，只是填表的人嘴上发牢骚：“咱这是为了谁？”',
+      },
+      {
+        label: '照抄上一期，改个日期',
+        effects: { eval: 3, slip: 4, trust: -1 },
+        gray: true,
+        hint: '风声 +',
+        result: '表格交上去了，没人发现。德顺叔把头转向了窗外。',
+      },
+    ],
+  },
+  {
+    id: 'evt_off_audit',
+    category: 'official',
+    monthRange: [40, 58],
+    when: (s) => flag(s, 'open_books') > 0 || s.slip < 70,
+    title: '换届前的任期审计',
+    text: '镇里派来的审计组在村部住了三天，翻遍了五年的账本、合同和发票。德顺叔坐在他们对面，一页页地解释。你知道，每一笔账的背后，都是你曾经做出的一个选择。',
+    actor: 'deshun',
+    options: [
+      {
+        label: '全盘提供，主动说明有争议的地方',
+        effects: { eval: 2, trust: 3, slip: -5, setFlags: ['evt_off_audit:clean'] },
+        hint: '风声 −（若账有问题则不一定够）',
+        result: '审计组给了几条整改意见，但没有大问题。德顺叔长长地吐了口气。',
+      },
+      {
+        label: '只给他们要的材料，别的不提',
+        effects: { eval: 0, trust: 0 },
+        result: '审计组走了，没有下文。你有点不踏实，又说不出为什么。',
+      },
+      {
+        label: '提前和德顺叔“对一对口径”',
+        effects: { eval: 2, slip: 8, evidence: { witness: 1 }, families: [{ id: 'chen_laoer', mood: -2 }] },
+        gray: true,
+        hint: '风声 +',
+        result: '口径对得很顺，但德顺叔临走时说了一句：“村长，我这把年纪，也不想晚节不保。”',
+      },
+    ],
+  },
+];
+
