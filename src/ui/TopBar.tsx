@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { GameState } from '../engine/types';
 import { monthLabel, rumor, slipLabel, slipTier, yearTheme } from './engine';
 import { Icon } from './adapters';
@@ -12,11 +13,18 @@ export function unlocked(gs: GameState) {
 export function TopBar({ gs, muted, onMute, onEnd, canEnd }: {
   gs: GameState; muted: boolean; onMute: () => void; onEnd: () => void; canEnd: boolean;
 }) {
+  const [expanded, setExpanded] = useState(false);
   const u = unlocked(gs);
   const tier = slipTier(gs.slip);
   const rm = u.slip ? rumor(gs) : '';
   return (
-    <header className="topbar" data-tour="ledgers">
+    <header className={expanded ? 'topbar expanded' : 'topbar'} data-tour="ledgers">
+      <button className="mobile-summary" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        <span><Icon name="cash" size={16}/> {yuan(gs.cash)}</span>
+        <span>民心 <b>{Math.round(gs.trust)}</b></span>
+        <span>精力 <b>{gs.energy}/{gs.maxEnergy}</b></span>
+        <span>{expanded ? '收起 ▴' : '详情 ▾'}</span>
+      </button>
       <div className="tb-date">
         <strong>{monthLabel(gs.month)}</strong>
         <span className="theme-tag">{yearTheme(gs.month)}</span>
@@ -53,7 +61,7 @@ export function TopBar({ gs, muted, onMute, onEnd, canEnd }: {
         <div className="purse" title="你自己的小日子，和村集体账分开">家计 {yuan(gs.savings)}{gs.private > 0 && <> · 私房 {yuan(gs.private)}</>}</div>
         <div className="tb-btns">
           <button className="btn icon" onClick={onMute} aria-label={muted ? '打开声音' : '静音'} title={muted ? '打开声音' : '静音'}>{muted ? '♪̸' : '♪'}</button>
-          <button className="btn primary end" disabled={!canEnd} onClick={onEnd} title={canEnd ? '结束本月 (空格)' : '还有事没处理完'} data-tour="end">
+          <button className="btn primary end" disabled={!canEnd} onClick={() => { setExpanded(false); onEnd(); }} title={canEnd ? '结束本月 (空格)' : '还有事没处理完'} data-tour="end">
             结束本月<kbd>空格</kbd>
           </button>
         </div>

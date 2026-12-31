@@ -13,6 +13,7 @@ type Sort = 'default' | 'mood' | 'req';
 
 export function VillagersPanel({ selFamily }: { selFamily: string | null }) {
   const { gs, openFamily } = useGame();
+  const [expanded, setExpanded] = useState(false);
   const [view,setView]=useState<'families'|'people'>('families');
   const [directoryPage,setDirectoryPage]=useState(0);
   const [group,setGroup]=useState('全部');
@@ -56,8 +57,11 @@ export function VillagersPanel({ selFamily }: { selFamily: string | null }) {
         <span className="muted">详细建档 {gs.families.length} 户 · {stats.total} 人 · 全村汇总常住 {gs.residents} 人</span>
       </header>
       <section className="life-card roster-summary"><b>本月人员名册</b><p>可见 {stats.present} 人 · 返乡 {stats.returned} 人 · 留守儿童 {stats.leftBehind} 人</p><p>儿童少年 {stats.children} · 青年 {stats.youth} · 中年 {stats.middle} · 老年 {stats.elder}</p><div className="seg"><button className={view==='families'?'on':''} onClick={()=>setView('families')}>家庭档案</button><button className={view==='people'?'on':''} onClick={()=>setView('people')}>个人名册</button></div></section>
-      <div className="filters">
+      <div className={expanded ? "filters expanded" : "filters"}>
         <label className="sel village-search"><span>搜索村民</span><input value={query} onChange={e => {setQuery(e.target.value);setDirectoryPage(0);}} placeholder="姓名、特点、家庭故事" /></label>
+        <button className="filter-toggle btn" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          {expanded ? '收起 ▴' : '筛选 ▾'}
+        </button>
         <Filter label="片区" value={zone} onChange={(v) => setZone(v as Zone | 'all')} opts={[['all', '全部'], ...(Object.keys(ZONE_NAME) as Zone[]).map((z): [string, string] => [z, ZONE_NAME[z]])]} />
         <label className="sel"><span>家庭类型</span><select value={familyType} onChange={e=>setFamilyType(e.target.value)}>{['全部','夫妻家庭','寡妇户','鳏夫户','单亲家庭','留守儿童家庭','隔代照护','空巢老人家庭','外出务工 / 生活'].map(t=><option key={t}>{t}</option>)}</select></label>
         {view==='people'&&<><label className="sel"><span>性别</span><select value={gender} onChange={e=>setGender(e.target.value)}><option value="all">全部</option><option value="f">女</option><option value="m">男</option></select></label><label className="sel"><span>去向</span><select value={where} onChange={e=>setWhere(e.target.value)}><option value="all">全部</option><option value="available">本月可见</option><option value="returned">本月返乡</option><option value="away">在外 / 已搬离</option></select></label><label className="sel"><span>年龄段</span><select value={group} onChange={e=>setGroup(e.target.value)}>{['全部','儿童少年','青年','中年','老年'].map(t=><option key={t}>{t}</option>)}</select></label></>}

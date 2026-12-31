@@ -20,8 +20,10 @@ export type MapMode = 'view' | 'build' | 'land' | 'mood';
 export interface MapProps {
   state: GameState;
   mode: MapMode;
+  site?: {x:number; y:number} | null;
   placing?: string | null;
   selected?: string | null;
+  onInvalidSite?: () => void;
   onTile?: (x: number, y: number) => void;
   onFamily?: (familyId: string) => void;
   onBuilding?: (uid: string) => void;

@@ -33,6 +33,7 @@ export function StartScreen({ onStart, onContinue, hasSave, saveInfo }: {
         </header>
 
         <section className="start-card">
+          {hasSave && <button className="btn primary resume-mobile" onClick={onContinue}>继续存档 · {saveInfo} →</button>}
           <h2>你的出身</h2>
           <div className="origins" role="radiogroup" aria-label="出身">
             {ORIGIN_ORDER.map((o) => (
@@ -75,8 +76,8 @@ export function StartScreen({ onStart, onContinue, hasSave, saveInfo }: {
           </div>
 
           <div className="start-actions">
-            <button className="btn primary big" onClick={() => onStart({ origin, difficulty, gender, chiefName: finalName })}>上任</button>
-            {hasSave && <button className="btn big" onClick={onContinue}>继续存档{saveInfo && <small>{saveInfo}</small>}</button>}
+            <button className="btn primary big" onClick={() => onStart({ origin, difficulty, gender, chiefName: finalName })}>{hasSave ? '重新上任' : '上任'}</button>
+            {hasSave && <button className="btn big resume-wide" onClick={onContinue}>继续存档{saveInfo && <small>{saveInfo}</small>}</button>}
           </div>
         </section>
         <footer className="start-foot">故事纯属虚构 · 槐水县柳溪村 · 一个月一回合，共 60 个月</footer>

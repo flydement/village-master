@@ -1,6 +1,9 @@
-import { useMemo, useState } from 'react';
+import { MAP_W, MAP_H } from '../../engine/types';
+import { useMemo, useState, useRef } from 'react';
 import type { BuildingCategory, BuildingDef, GameState, PlacedBuilding } from '../../engine/types';
-import { canBuild } from '../engine';
+import { checkAction } from '../engine';
+import { buildCost, buildMonths } from '../../engine/build';
+import { CONTRACTORS as rates } from '../../engine/consts';
 import { VillageMapView, hasRealMap, type MapMode } from '../adapters';
 import { BLDGS, BUILDING_BY_ID } from '../data';
 import { useGame } from '../ctx';
@@ -37,36 +40,55 @@ export function MapPanel({ selFamily }: { selFamily: string | null }) {
   const def = defId ? BUILDING_BY_ID[defId] : null;
   const placing = def && def.w > 0 ? def.id : null;
   const check = useMemo(() => {
-    if (!def) return null;
-    try { return def.w > 0 ? (tile ? canBuild(gs, def.id, tile.x, tile.y) : null) : canBuild(gs, def.id, 0, 0); } catch { return null; }
-  }, [gs, def, tile]);
+    if (!def || (def.w > 0 && !tile)) return null;
+    return checkAction(gs, { id:'build', defId:def.id, x:tile?.x ?? 0, y:tile?.y ?? 0, contractor });
+  }, [gs, def, tile, contractor]);
   const list = BLDGS.filter((b) => b.category === cat);
   const selBuilding: PlacedBuilding | undefined = gs.buildings.find((b) => b.uid === selB);
 
-  const pickDef = (d: BuildingDef) => { setDefId(d.id); setTile(null); setMode('build'); setSelB(null); };
+  const main = useRef<HTMLDivElement>(null);
+  const [siteMessage, setSiteMessage] = useState('');
+  const findSite = () => {
+    if (!placing) return;
+    const start = tile ? tile.y * MAP_W + tile.x + 1 : 0;
+    for (let i = 0; i < MAP_W * MAP_H; i++) {
+      const pos = (start + i) % (MAP_W * MAP_H);
+      const x = pos % MAP_W, y = Math.floor(pos / MAP_W);
+      if (checkAction(gs, {id:'build', defId:placing, x, y, contractor}).ok) {
+        setTile({ x, y });
+        setSiteMessage('');
+        return;
+      }
+    }
+    setSiteMessage('暂无可用位置，请检查预算和用地。');
+  };
+  const pickDef = (d: BuildingDef) => { setSiteMessage('');
+    requestAnimationFrame(() => main.current?.scrollIntoView({block:'start'}));
+    setDefId(d.id); setTile(null); setMode('build'); setSelB(null); };
   const sign = () => {
     if (!def) return;
     const r = run({ id: 'build', defId: def.id, x: tile?.x ?? 0, y: tile?.y ?? 0, contractor });
-    if (r.ok && !def.linear) { setDefId(null); setTile(null); }
+    if (r.ok) { if (!def.linear || !def.w) setDefId(null); setTile(null); }
   };
   const canSign = !!def && (def.w === 0 || !!tile) && (check ? check.ok : true);
 
   return (
     <div className="map-panel">
-      <div className="map-main">
+      <div className="map-main" ref={main}>
         <div className="map-tools">
           <div className="seg small" role="group" aria-label="图层">
-            {LAYERS.map((l) => <button key={l.id} className={mode === l.id ? 'on' : ''} aria-pressed={mode === l.id} onClick={() => { setMode(l.id); if (l.id !== 'build') { setDefId(null); setTile(null); } }}>{l.label}</button>)}
+            {LAYERS.map((l) => <button key={l.id} className={mode === l.id ? 'on' : ''} aria-pressed={mode === l.id} onClick={() => { setMode(l.id); setSelB(null); if (l.id !== 'build') { setDefId(null); setTile(null); } }}>{l.label}</button>)}
           </div>
-          <span className="map-hint">{mode === 'build' ? (placing ? '在地图上点选位置' : '从建设列表选一项建设') : mode === 'land' ? '按片区看土地' : mode === 'mood' ? '绿＝心里热乎，红＝有怨气' : '点房子看这户人家'}</span>
+          <span className="map-hint">{mode === 'build' ? (placing ? '点地图或自动找地' : def ? '选择承包方' : '从建设列表选一项建设') : mode === 'land' ? '按片区看土地' : mode === 'mood' ? '绿＝心里热乎，红＝有怨气' : '点房子看这户人家'}</span>
         </div>
         <p className="map-gestures">拖动移动 · 滚轮 / 双指缩放 · 点「全村」复位 · 点击房屋查看</p>
         <div className={`map-frame${hasRealMap ? '' : ' fallback'}`}>
           <VillageMapView
-            state={gs} mode={mode} placing={placing} selected={selB ?? selFamily}
-            onTile={(x, y) => { if (placing) setTile({ x, y }); }}
+            state={gs} mode={mode} placing={placing} site={tile} selected={selB ?? selFamily}
+            onInvalidSite={() => { setTile(null); setSiteMessage('这里不能建，请重新选址。'); }}
+            onTile={(x, y) => { if (placing) { setTile({ x, y }); setSiteMessage(''); } }}
             onFamily={(id) => { if (!placing) openFamily(id); }}
-            onBuilding={(uid) => { if (!placing) { setSelB(uid); setMode((m) => (m === 'build' ? 'view' : m)); } }}
+            onBuilding={(uid) => { if (!placing) { setDefId(null); setSelB(uid); setMode((m) => (m === 'build' ? 'view' : m)); } }}
             onLandmark={(id) => { if (!placing) openPlace(id); }}
           />
         </div>
@@ -74,20 +96,21 @@ export function MapPanel({ selFamily }: { selFamily: string | null }) {
 
       <aside className="build-side">
         <div className="build-tabs" role="tablist">
-          {CATEGORY_ORDER.map((c) => <button key={c} role="tab" aria-selected={cat === c} className={cat === c ? 'on' : ''} onClick={() => { setCat(c); setMode('build'); }}>{CATEGORY_NAME[c]}</button>)}
+          {CATEGORY_ORDER.map((c) => <button key={c} role="tab" aria-selected={cat === c} className={cat === c ? 'on' : ''} onClick={() => { setCat(c); setDefId(null); setTile(null); setSelB(null); setMode('build'); }}>{CATEGORY_NAME[c]}</button>)}
         </div>
         <ul className="build-list">
           {list.length === 0 && <li><Empty icon="▲">这一类暂时没有可建的。</Empty></li>}
           {list.map((b) => {
             const n = builtCount(gs, b.id);
             const locked = gs.month < b.unlockMonth;
-            const full = n >= b.max;
-            const poor = gs.cash < b.cost;
+            const limit = b.linear && !b.w ? 1 : b.max;
+            const full = n >= limit;
+            const poor = gs.cash < buildCost(b);
             return (
               <li key={b.id}>
                 <button className={`bcard${defId === b.id ? ' on' : ''}`} disabled={locked || full} onClick={() => pickDef(b)}>
-                  <SceneArt id={b.id} className="building-thumb" /><span className="bc-top"><b>{b.name}</b><span className={`cost${poor ? ' poor' : ''}`}>{yuan(b.cost)}{b.linear ? '/格' : ''}</span></span>
-                  <span className="bc-sub">{locked ? `第 ${b.unlockMonth} 个月解锁` : full ? `已建满（${n}/${b.max}）` : `工期 ${b.months} 个月${b.w === 0 ? ' · 签字即可' : ` · ${b.w}×${b.h} 格`}${n ? ` · 已建 ${n}` : ''}`}</span>
+                  <SceneArt id={b.id} className="building-thumb" /><span className="bc-top"><b>{b.name}</b><span className={`cost${poor ? ' poor' : ''}`}>{yuan(buildCost(b))}{b.linear && b.w > 0 ? '/格' : ''}</span></span>
+                  <span className="bc-sub">{locked ? `第 ${b.unlockMonth} 个月解锁` : full ? `已建满（${n}/${limit}）` : `工期 ${buildMonths(b)} 个月${b.w === 0 ? ' · 签字即可' : ` · ${b.w}×${b.h} 格`}${n ? ` · 已建 ${n}` : ''}`}</span>
                   <span className="bc-desc">{b.desc}</span>
                   {defFacts(b).length > 0 && <span className="facts">{defFacts(b).map((f) => <i key={f}>{f}</i>)}</span>}
                 </button>
@@ -98,17 +121,19 @@ export function MapPanel({ selFamily }: { selFamily: string | null }) {
 
         {def && (
           <div className="sign-box">
-            <h3>{def.name}</h3>
+            <h3>{def.name} · {Math.round(buildCost(def) * rates[contractor].cost).toLocaleString('zh-CN')} 元<button className="btn small" onClick={() => { setDefId(null); setTile(null); }}>重选工程</button></h3>
+            {placing && <button className="btn" disabled={!gs.energy} onClick={findSite}>{tile ? '换一块可用地' : '自动找一块可用地'}</button>}
+            {siteMessage && <p role="status">{siteMessage}</p>}
             <p className="muted">{def.w === 0 ? '网络工程，不占地块，直接签字。' : tile ? `位置 (${tile.x}, ${tile.y})${def.linear ? ' · 按格铺设，可连续点选' : ''}` : '先在地图上点一个位置。'}</p>
             {check && !check.ok && <p className="warn-line">{check.text}</p>}
             <div className="contractors" role="radiogroup" aria-label="承包方">
               {CONTRACTORS.map((c) => (
-                <button key={c.id} role="radio" aria-checked={contractor === c.id} className={`ctr${contractor === c.id ? ' on' : ''}${c.gray ? ' gray' : ''}`} onClick={() => setContractor(c.id)}>
+                <button key={c.id} role="radio" aria-checked={contractor === c.id} className={`ctr${contractor === c.id ? ' on' : ''}${c.gray ? ' gray' : ''}`} onClick={() => { setContractor(c.id); setSiteMessage(''); }}>
                   <b>{c.name}</b><small>{c.desc}</small>{c.gray && <em>风声 +</em>}
                 </button>
               ))}
             </div>
-            <button className="btn primary block" disabled={!canSign} onClick={sign}>签字开工 · 耗 1 精力</button>
+            <button className="btn primary block" disabled={!canSign || gs.energy < 1} onClick={sign}>{gs.energy ? '签字开工 · 耗 1 精力' : '本月精力已用完'}</button>
           </div>
         )}
 

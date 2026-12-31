@@ -18,7 +18,7 @@ export function VillagePanel({ initialPlace }: { initialPlace?: string | null })
   const [personPage,setPersonPage]=useState(0);
   const conversation = useRef<HTMLDivElement>(null);
   const location = useRef<HTMLElement>(null);
-  useEffect(() => { if (person) conversation.current?.scrollIntoView({ block: "nearest" }); }, [person]);
+  useEffect(() => { if (person) conversation.current?.scrollIntoView({ block: "start" }); }, [person]);
   useEffect(() => { if (selected) location.current?.scrollIntoView({ block: "start" }); }, [selected]);
   const place = PLACES.find(p => p.id === selected);
   const building = gs.buildings.find(b => b.uid === selected);
@@ -33,7 +33,7 @@ export function VillagePanel({ initialPlace }: { initialPlace?: string | null })
   const page=Math.min(personPage,pages-1);
   const visible=filtered.slice(page*12,(page+1)*12);
   const activePerson = person && available.includes(person) ? person : null;
-  return <div className="village-life">
+  return <div className={selected ? "village-life inside-place" : "village-life"}>
     <header className="village-hero">
       <SceneArt id={season(gs.month) === "winter" ? "snow-banner" : "village-banner"} className="village-hero-art" eager />
       <div className="village-hero-copy"><span className="life-kicker">柳溪村 · 村长日记</span><h1>{monthLabel(gs.month)} · 巡村</h1><p>走进村庄，听见每一户人家的故事。</p></div>

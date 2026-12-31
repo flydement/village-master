@@ -9,8 +9,10 @@ export type { MapMode };
 export interface VillageMapProps {
   state: GameState;
   mode: MapMode;
+  site?: {x:number; y:number} | null;
   placing?: string | null; // 正在放置的 BuildingDef.id（w>0）
   selected?: string | null; // 选中的 familyId 或 building uid
+  onInvalidSite?: () => void;
   onTile?: (x: number, y: number) => void;
   onFamily?: (familyId: string) => void;
   onBuilding?: (uid: string) => void;
@@ -158,6 +160,21 @@ export function VillageMap(props: VillageMapProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useLayoutEffect(() => {
+    const site = props.site;
+    if (!site || !placing) return;
+    hover.current = null;
+    hoverHit.current = null;
+    const def = renderer.world?.defs.get(placing);
+    if (!def) return;
+    const { w, h } = size.current;
+    pan.current = { x: w / 2 - (site.x + def.w / 2) * TILE * ps(),
+                    y: h / 2 - (site.y + def.h / 2) * TILE * ps() };
+    clampPan();
+    setTip(null);
+    dirty.current = true;
+  }, [props.site, placing, renderer, clampPan]);
+
   // ---- 状态同步 ----
   useLayoutEffect(() => {
     renderer.update(state, night);
@@ -165,7 +182,7 @@ export function VillageMap(props: VillageMapProps) {
   }, [renderer, state, night]);
   useEffect(() => {
     dirty.current = true;
-  }, [mode, placing, selected]);
+  }, [mode, placing, selected, props.site]);
 
   // ---- 动画循环（8fps，requestAnimationFrame 节流） ----
   useEffect(() => {
@@ -191,6 +208,18 @@ export function VillageMap(props: VillageMapProps) {
       g.fillStyle = '#0B100E';
       g.fillRect(x - 3, y - 3, LW * s + 6, LH * s + 6);
       g.drawImage(renderer.frame, 0, 0, LW, LH, x, y, LW * s, LH * s);
+      const def = p.placing && renderer.world.defs.get(p.placing);
+      if (p.site && def) {
+        const unit = TILE * s;
+        const left = x + p.site.x * unit, top = y + p.site.y * unit;
+        g.fillStyle = '#ffca3880';
+        g.fillRect(left, top, def.w * unit, def.h * unit);
+        for (const [color, width] of [['#372411', 5], ['#ffe262', 2]] as const) {
+          g.strokeStyle = color;
+          g.lineWidth = width * size.current.dpr;
+          g.strokeRect(left, top, def.w * unit, def.h * unit);
+        }
+      }
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
@@ -335,6 +364,7 @@ export function VillageMap(props: VillageMapProps) {
     if (p.mode === 'build' && p.placing) {
       const pl = placeAt(tx, ty);
       if (pl?.ok) p.onTile?.(pl.x, pl.y);
+      else { p.onInvalidSite?.(); updateHover(e.clientX, e.clientY); }
       return;
     }
     const hit = hitTest(renderer.world, renderer.state, tx, ty);
@@ -420,7 +450,7 @@ export function VillageMap(props: VillageMapProps) {
         </div>
       )}
       {mode === 'land' && (
-        <div style={{ ...plaque, position: 'absolute', left: 8, top: 8, padding: '6px 10px', zIndex: 2, pointerEvents: 'none' }}>
+        <div className="map-legend" style={{ ...plaque, position: 'absolute', left: 8, top: 8, padding: '6px 10px', zIndex: 2, pointerEvents: 'none' }}>
           <div style={{ marginBottom: 4, color: '#F2D98B' }}>用地图层</div>
           {LAND_LEGEND.map(([n, c]) => (
             <div key={n} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -431,7 +461,7 @@ export function VillageMap(props: VillageMapProps) {
         </div>
       )}
       {mode === 'mood' && (
-        <div style={{ ...plaque, position: 'absolute', left: 8, top: 8, padding: '6px 10px', zIndex: 2, pointerEvents: 'none' }}>
+        <div className="map-legend" style={{ ...plaque, position: 'absolute', left: 8, top: 8, padding: '6px 10px', zIndex: 2, pointerEvents: 'none' }}>
           <div style={{ marginBottom: 4, color: '#F2D98B' }}>民意图层</div>
           {([['舒心', '#6DBE6A'], ['一般', '#E3D24A'], ['有怨气', '#F2A03C'], ['快炸了', '#E8564A']] as const).map(([n, c]) => (
             <div key={n} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -441,7 +471,7 @@ export function VillageMap(props: VillageMapProps) {
           ))}
         </div>
       )}
-      <div style={{ position: 'absolute', right: 8, bottom: 8, display: 'flex', flexDirection: 'column', gap: 4, zIndex: 2 }}>
+      <div className="map-zoom" style={{ position: 'absolute', right: 8, bottom: 8, display: 'flex', flexDirection: 'column', gap: 4, zIndex: 2 }}>
         <button type="button" style={btn} title="放大" aria-label="放大" disabled={zoom >= MAX_Z} onClick={() => setZoom(zoomRef.current * 1.25)}>＋</button>
         <div style={{ ...plaque, textAlign: 'center', padding: '2px 0', width: 44, fontSize: 11 }} aria-live="polite">{Math.round(zoom * 100)}%</div>
         <button type="button" style={btn} title="缩小" aria-label="缩小" disabled={zoom <= MIN_Z} onClick={() => setZoom(zoomRef.current / 1.25)}>－</button>

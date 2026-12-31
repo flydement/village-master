@@ -17,6 +17,8 @@ export function DialoguePanel({ id, gs, onClose, sceneId }: { id: string; gs: Ga
 
 function DialogueSession({ id, gs, onClose, sceneId }: { id: string; gs: GameState; onClose?: () => void; sceneId?: string }) {
   const { run, meetPerson } = useGame();
+  const [serious, setSerious] = useState(false);
+  const options = socialOptions(gs, id);
   const [outcome, setOutcome] = useState('');
   const [selected, setSelected] = useState<DialogueTopicId | null>(null);
   const [seen, setSeen] = useState<DialogueTopicId[]>([]);
@@ -45,7 +47,11 @@ function DialogueSession({ id, gs, onClose, sceneId }: { id: string; gs: GameSta
         </div>
       </div>
 
-      <div className="vd-topics" aria-label="选择话题">
+      {options.length > 0 && <div className="talk-switch">
+        <button aria-pressed={!serious} onClick={() => setSerious(false)}>闲聊 · 免费</button>
+        <button aria-pressed={serious} onClick={() => setSerious(true)}>认真交谈 · 1 精力</button>
+      </div>}
+      <div className="vd-topics" hidden={serious} aria-label="选择话题">
         {scene.topics.map(t => (
           <button key={t.id} type="button" aria-pressed={selected === t.id} className={selected === t.id ? 'vd-active' : ''} onClick={() => {
             meetPerson(id);
@@ -56,12 +62,12 @@ function DialogueSession({ id, gs, onClose, sceneId }: { id: string; gs: GameSta
           </button>
         ))}
       </div>
-      <div className="vd-topics">{RELATIONSHIP_PROFILES[id] && <p>交往边界 · {RELATIONSHIP_PROFILES[id].boundary} 秘密关系需关系达到 {RELATIONSHIP_PROFILES[id].threshold}。</p>}<p>认真交谈 · 消耗 1 精力，每人每月一次；选择会写入存档。</p>{socialOptions(gs,id).map(o => {const why = gs.ending ? '任期已结束' : gs.energy < 1 ? '精力不足' : socialBlocked(gs,id,o.id); return <button key={o.id} disabled={!!why} title={why ?? ''} onClick={() => setOutcome(run({id:'social',personId:id,socialChoice:o.id}).text)}>{o.label}{why && <small> · {why}</small>}</button>;})}<p role="status">{outcome}</p></div>
+      <div className="vd-topics decisions" hidden={!serious || !options.length}>{RELATIONSHIP_PROFILES[id] && <p>交往边界 · {RELATIONSHIP_PROFILES[id].boundary} 秘密关系需关系达到 {RELATIONSHIP_PROFILES[id].threshold}。</p>}<p>认真交谈 · 消耗 1 精力，每人每月一次；选择会写入存档。</p>{options.map(o => {const why = gs.ending ? '任期已结束' : gs.energy < 1 ? '精力不足' : socialBlocked(gs,id,o.id); return <button key={o.id} disabled={!!why} title={why ?? ''} onClick={() => setOutcome(run({id:'social',personId:id,socialChoice:o.id}).text)}>{o.label}{why && <small> · {why}</small>}</button>;})}<p role="status">{outcome}</p></div>
       <footer className="vd-foot">
         <details><summary>了解人物故事</summary><p>{scene.introduction}</p></details>
         {selected && <button type="button" onClick={() => setSelected(null)}>回到开场</button>}
       </footer>
-      <p className="vd-note">闲聊不消耗精力，每人每月记一次熟悉记录，不代替正式办理诉求。</p>
+      <p className="vd-note" hidden={serious}>闲聊不消耗精力，每人每月记一次熟悉记录，不代替正式办理诉求。</p>
     </section>
   );
 }
