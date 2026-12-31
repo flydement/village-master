@@ -1,4 +1,5 @@
 import { LANDMARKS } from '../../data/map';
+import { HOUSEHOLD_PEOPLE, HOUSEHOLD_PERSON_BY_ID, canMeet, ageAt, occupationAt } from '../../data/householdMembers';
 import { FAMILIES } from '../../data/families';
 import type { GameState, Zone } from '../../engine/types';
 
@@ -25,8 +26,10 @@ export const PLACES: Place[] = [
   ...LANDMARKS.map(l => ({ id: l.id, title: l.name, caption: local[l.id]?.caption ?? '柳溪村的一处生活地标。', image: l.id, people: local[l.id]?.people ?? [] })),
 ];
 export function placePeople(place: Place, gs: GameState): string[] {
-  const residents = new Set(gs.families.filter(f => !f.moved).map(f => f.id));
-  const families = new Set(FAMILIES.map(f => f.id));
-  const ids = place.zone ? FAMILIES.filter(f => f.zone === place.zone && residents.has(f.id)).map(f => f.id) : place.people.filter(id => !families.has(id) || residents.has(id));
+  const present = HOUSEHOLD_PEOPLE.filter(p => gs.families.some(f=>f.id===p.familyId) && canMeet(p,gs));
+  const available = new Set(present.map(p=>p.id));
+  const ids = place.zone ? present.filter(p=>FAMILIES.find(f=>f.id===p.familyId)?.zone===place.zone).map(p=>p.id)
+    : place.people.filter(id=>!HOUSEHOLD_PERSON_BY_ID[id]||available.has(id));
+  if (place.id==='school') ids.push(...present.filter(p=>ageAt(p,gs.month)>=6&&ageAt(p,gs.month)<18&&occupationAt(p,gs.month)==='村小学生').map(p=>p.id));
   return [...new Set(ids)];
 }

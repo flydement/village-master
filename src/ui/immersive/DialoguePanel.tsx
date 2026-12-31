@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { GameState } from '../../engine/types';
 import { SceneArt } from './SceneArt';
+import { HOUSEHOLD_PERSON_BY_ID } from '../../data/householdMembers';
+import { useGame } from '../ctx';
 import { FAMILY_BY_ID } from '../data';
 import { Portrait } from '../adapters';
 import { getDialogue, type DialogueTopicId } from './dialogue';
@@ -13,6 +15,7 @@ export function DialoguePanel({ id, gs, onClose, sceneId }: { id: string; gs: Ga
 }
 
 function DialogueSession({ id, gs, onClose, sceneId }: { id: string; gs: GameState; onClose?: () => void; sceneId?: string }) {
+  const { meetPerson } = useGame();
   const [selected, setSelected] = useState<DialogueTopicId | null>(null);
   const [seen, setSeen] = useState<DialogueTopicId[]>([]);
   const scene = getDialogue(gs, id);
@@ -21,7 +24,7 @@ function DialogueSession({ id, gs, onClose, sceneId }: { id: string; gs: GameSta
   return (
     <section className="vd-dialogue" aria-label={`与${scene.name}交谈`}>
       <header className="vd-head">
-        <SceneArt id={sceneId ?? FAMILY_BY_ID[id]?.zone ?? "village"} className="vd-scene" />
+        <SceneArt id={sceneId ?? FAMILY_BY_ID[HOUSEHOLD_PERSON_BY_ID[id]?.familyId ?? id]?.zone ?? "village"} className="vd-scene" />
         <Portrait id={id} size={132} mood={scene.mood} />
         <div className="vd-identity">
           <small>柳溪村 · 面对面</small>
@@ -31,7 +34,7 @@ function DialogueSession({ id, gs, onClose, sceneId }: { id: string; gs: GameSta
         {onClose && <button type="button" className="vd-leave" onClick={onClose}>告别</button>}
       </header>
 
-      <div className="vd-context">{scene.context}</div>
+      <div className="vd-context">{scene.context}{gs.personContacts?.[id] && ` · 交谈过 ${gs.personContacts[id].months} 个月`}</div>
       <div className="vd-dialogue-body" aria-live="polite">
         {topic && <div className="vd-question"><b>{gs.chiefName}</b><p>{topic.label}</p></div>}
         <div className="vd-reply">
@@ -43,6 +46,7 @@ function DialogueSession({ id, gs, onClose, sceneId }: { id: string; gs: GameSta
       <div className="vd-topics" aria-label="选择话题">
         {scene.topics.map(t => (
           <button key={t.id} type="button" aria-pressed={selected === t.id} className={selected === t.id ? 'vd-active' : ''} onClick={() => {
+            meetPerson(id);
             setSelected(t.id);
             setSeen(prev => prev.includes(t.id) ? prev : [...prev, t.id]);
           }}>
@@ -54,7 +58,7 @@ function DialogueSession({ id, gs, onClose, sceneId }: { id: string; gs: GameSta
         <details><summary>了解人物故事</summary><p>{scene.introduction}</p></details>
         {selected && <button type="button" onClick={() => setSelected(null)}>回到开场</button>}
       </footer>
-      <p className="vd-note">闲聊不消耗精力，不代替走访、调解或正式办理诉求。</p>
+      <p className="vd-note">闲聊不消耗精力，每人每月记一次熟悉记录，不代替正式办理诉求。</p>
     </section>
   );
 }

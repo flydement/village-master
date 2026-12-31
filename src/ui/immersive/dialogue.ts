@@ -1,6 +1,8 @@
 import type { GameState, RequestKind } from '../../engine/types';
 import { FAMILIES } from '../../data/families';
 import { PEOPLE } from '../../data/people';
+import { memberSpeech } from '../../data/memberSpeech';
+import { HOUSEHOLD_PERSON_BY_ID, ageAt, ageGroup, canMeet, occupationAt, presenceAt, PRESENCE_LABEL, leftBehind, type HouseholdPerson } from '../../data/householdMembers';
 import { REQUEST_NAME, ZONE_NAME } from '../format';
 
 type Line = [label: string, reply: string];
@@ -191,7 +193,7 @@ const personById = new Map(PEOPLE.map(p => [p.id, p]));
 export const dialoguePersonIds: string[] = [...new Set([...FAMILIES.map(f => f.id), ...PEOPLE.filter(p => p.id !== 'chief').map(p => p.id)])];
 
 export function dialogueName(id: string): string {
-  return personById.get(id)?.name ?? familyById.get(id)?.name ?? id;
+  return personById.get(id)?.name ?? familyById.get(id)?.name ?? HOUSEHOLD_PERSON_BY_ID[id]?.name ?? id;
 }
 
 export type DialogueTopicId = 'life' | 'concern' | 'future' | 'village';
@@ -264,7 +266,8 @@ function villageContext(gs: GameState, id: string): string {
 /** No RNG, writes or gameplay effects. Dialogue consults actual save state and never resolves requests. */
 export function getDialogue(gs: GameState, id: string): DialogueScene | null {
   const detail = dialogueScripts[id];
-  if (!detail) return null;
+  const member = HOUSEHOLD_PERSON_BY_ID[id];
+  if (!detail) return member ? memberDialogue(gs, member) : null;
   const fam = familyById.get(id);
   const person = personById.get(id);
   const st = gs.families.find(f => f.id === id);
@@ -279,7 +282,7 @@ export function getDialogue(gs: GameState, id: string): DialogueScene | null {
   return {
     id,
     name: dialogueName(id),
-    role: person?.role ?? (fam ? `${ZONE_NAME[fam.zone]}村民 · ${fam.members} 口之家` : '柳溪村人物'),
+    role: person?.role ?? (fam ? `${ZONE_NAME[fam.zone]}村民 · 户主` : '柳溪村人物'),
     introduction: person?.blurb ?? fam?.story ?? '',
     opening: `${moodLine}${visitLine}${detail.opening}`,
     context: movedLine || `第 ${gs.month} 个月 · 走访谈话（了解情况，不自动办事）`,
@@ -291,4 +294,28 @@ export function getDialogue(gs: GameState, id: string): DialogueScene | null {
       { id: 'village', label: '聊聊村里的近况', text: villageContext(gs, id) },
     ],
   };
+}
+
+function memberDialogue(gs: GameState, p: HouseholdPerson): DialogueScene | null {
+  if (!canMeet(p, gs)) return null;
+  const age = ageAt(p, gs.month), occupation = occupationAt(p, gs.month), presence = presenceAt(p, gs);
+  const family = familyById.get(p.familyId);
+  const st = gs.families.find(f => f.id === p.familyId);
+  const head = family?.name ?? p.familyId;
+  const state = presence === 'returned' ? '（刚返乡）' : '';
+  const context = `${age}岁 · ${p.relation} · ${PRESENCE_LABEL[presence]}`;
+  const intro = `${head}家的${p.relation}。${occupation}，${p.note}。`;
+  const mood = st && st.mood < 35 ? 'sad' : 'normal';
+  if (age < 3) return {id:p.id,name:p.name,role:`${age}岁 · 婴幼儿`,introduction:intro,opening:`${p.name}正在家人身边休息，${p.note}。由照顾者介绍近况，不参与正式对话。`,topics:[],mood,context};
+  const child = age < 18;
+  const greeting = child ? `村长好，我是${p.name}！${state}` : `您好，村长。我是${p.name}，${head}家的${p.relation}。${state}`;
+  const familyLine = leftBehind(p,gs.month) ? '平时想念在外工作的父母，过节的时候最盼家人团聚。' : `和家人在一起的时候，${p.note}。`;
+  const individualLine = memberSpeech[p.id] ?? p.note;
+  const personal = child ? `（${p.name}${p.note}。）` : `（说起自己的日常，${p.name}${p.note}。）`;
+  return {id:p.id,name:p.name,role:`${age}岁 · ${occupation} · ${ageGroup(p,gs.month)}`,introduction:intro,opening:greeting+' '+individualLine,context,mood,topics:[
+    {id:'life',label:child?'今天过得怎么样？':'最近工作和生活怎么样？',text:individualLine},
+    {id:'concern',label:child?'家里最近有什么新鲜事？':'家里有什么需要关心的？',text:child?`${p.name}：${familyLine}`:`${p.name}关心家里的近况。${familyContext(gs,p.familyId) ?? ''}${personal}`},
+    {id:'future',label:child?'以后最想做什么？':'接下来有什么打算？',text:child?`（${p.name}提起自己的小愿望。）${p.note}。`: `${p.name}说，接下来还想把这件事做好：${p.note}。`},
+    {id:'village',label:child?'喜欢村里的什么？':'聊聊村里的变化',text:child?`${p.name}在村里长大，${p.note}。${seasonSpeech[(gs.month-1)%12]}`:`${p.name}谈到村里的进展：${villageContext(gs,p.familyId)}${personal}`},
+  ]};
 }

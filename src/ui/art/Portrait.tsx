@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { Gender } from '../../engine/types';
+import { HOUSEHOLD_PEOPLE } from '../../data/householdMembers';
 import { FAMILIES } from '../../data/families';
 import { Px, PxSvg, hashStr } from './px';
 
@@ -568,7 +569,7 @@ function PixelPortrait(props: { id: string; size?: number; mood?: Mood; gender?:
 }
 
 /** The original pixel portraits remain the local fallback for a missing image. */
-export const IMMERSIVE_PORTRAIT_IDS = new Set([...FAMILIES.map(f => f.id), ...Object.keys(KEY), 'chief-m', 'chief-f']);
+export const IMMERSIVE_PORTRAIT_IDS = new Set([...HOUSEHOLD_PEOPLE.map(f => f.id), ...Object.keys(KEY), 'chief-m', 'chief-f']);
 export function Portrait(props: { id: string; size?: number; mood?: Mood; gender?: Gender }) {
   const asset = props.id === 'chief' ? `chief-${props.gender ?? 'm'}` : props.id;
   return <PaintedPortrait key={asset} asset={asset} {...props} />;

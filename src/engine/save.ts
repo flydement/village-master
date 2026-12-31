@@ -55,6 +55,12 @@ export function deserialize(raw: string): GameState | null {
   s.families = D().families.length
     ? base.families.map((b) => ({ ...b, ...(have.get(b.id) ?? {}), open: Array.isArray(have.get(b.id)?.open) ? have.get(b.id)!.open : [] }))
     : (Array.from(have.values()).map((f) => ({ ...base.families[0], ...f })) as GameState['families']).filter((f) => f && f.id);
+  const contacts: NonNullable<GameState['personContacts']> = {};
+  if (isObj(o.personContacts)) for (const [id, value] of Object.entries(o.personContacts)) {
+    if (['__proto__','constructor','prototype'].includes(id) || !/^[a-z0-9_-]{1,64}$/.test(id) || !isObj(value) || typeof value.months !== 'number' || typeof value.lastMonth !== 'number' || !Number.isInteger(value.months) || !Number.isInteger(value.lastMonth) || value.months < 1 || value.lastMonth < value.months || value.lastMonth > s.month) continue;
+    contacts[id] = { months: value.months, lastMonth: value.lastMonth };
+  }
+  s.personContacts = contacts;
   s.version = SAVE_VERSION;
   return s;
 }

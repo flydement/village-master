@@ -4,7 +4,8 @@ import { Portrait } from '../adapters';
 import { FAMILY_BY_ID, nameOf } from '../data';
 import { useGame } from '../ctx';
 import { SceneArt } from '../immersive/SceneArt';
-import { DialoguePanel } from '../immersive/DialoguePanel';
+import { FamilyRoster } from '../immersive/FamilyRoster';
+import { householdPersons } from '../../data/householdMembers';
 import { Bar } from '../widgets';
 import { HOUSE_NAME, REQUEST_NAME, ZONE_NAME, moodFace, moodWord } from '../format';
 
@@ -12,7 +13,7 @@ const REL: Record<number, string> = { 2: '至亲', 1: '走得近', '-1': '有嫌
 
 interface Act { label: string; sub?: string; input: ActionInput; tone?: 'plain' | 'gift' }
 
-export function FamilyDrawer({ id, onClose }: { id: string; onClose: () => void }) {
+export function FamilyDrawer({ id, personId, onClose }: { id: string; personId?: string; onClose: () => void }) {
   const { gs, run } = useGame();
   const def: FamilyDef | undefined = FAMILY_BY_ID[id];
   const st: FamilyState | undefined = gs.families.find((f) => f.id === id);
@@ -47,7 +48,7 @@ export function FamilyDrawer({ id, onClose }: { id: string; onClose: () => void 
       </header>
 
       <dl className="stats">
-        <div><dt>人口</dt><dd>{st.members}</dd></div>
+        <div><dt>家庭成员</dt><dd>{householdPersons(id).length}</dd></div>
         <div><dt>劳力</dt><dd>{def.labor}</dd></div>
         <div><dt>耕地</dt><dd>{def.landMu}<small>亩</small></dd></div>
         <div><dt>年收入</dt><dd>{(def.income / 10000).toFixed(1)}<small>万</small></dd></div>
@@ -75,7 +76,7 @@ export function FamilyDrawer({ id, onClose }: { id: string; onClose: () => void 
         </section>
       )}
 
-      <DialoguePanel key={id} id={id} gs={gs} />
+      <FamilyRoster key={id} familyId={id} gs={gs} initialPersonId={personId ?? id} />
       <section className="fam-sec"><h3>小传</h3><p className="story">{def.story}</p></section>
 
       <section className="fam-sec">

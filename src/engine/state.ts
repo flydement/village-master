@@ -55,6 +55,7 @@ export function blankState(o: NewGameOptions): GameState {
       visited: 0,
       moved: false,
     })),
+    personContacts: {},
     buildings: [],
     contracts: [],
     offers: [],

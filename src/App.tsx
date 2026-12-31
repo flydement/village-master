@@ -11,6 +11,7 @@ import { EndingScreen } from './ui/EndingScreen';
 import { TopBar } from './ui/TopBar';
 import { SideNav } from './ui/SideNav';
 import { Tutorial, TUTOR_KEY } from './ui/Tutorial';
+import { recordContact } from './ui/immersive/personContacts';
 import { VillagePanel } from './ui/immersive/VillagePanel';
 import { MapPanel } from './ui/panels/MapPanel';
 import { VillagersPanel } from './ui/panels/VillagersPanel';
@@ -40,6 +41,7 @@ export default function App() {
   const [gs, setGs] = useState<GameState | null>(null);
   const [panel, setPanel] = useState<PanelId>('village');
   const [placeId, setPlaceId] = useState<string | null>(null);
+  const [famPersonId, setFamPersonId] = useState<string | null>(null);
   const [famId, setFamId] = useState<string | null>(null);
   const [evPhase, setEvPhase] = useState<EventPhase | null>(null);
   const [overlays, setOverlays] = useState<Overlay[]>([]);
@@ -171,7 +173,7 @@ export default function App() {
   }, [screen, evPhase, overlays.length, negId, doEnd]);
 
   const ctx: GameCtx | null = useMemo(() => gs && {
-    gs, run, toast, openFamily: (id) => { setFamId(id); sfx('click'); }, setPanel, openPlace: (id) => { setPlaceId(id); setPanel('village'); }, negotiate: (id) => setNegId(id),
+    gs, run, toast, meetPerson: (id) => setGs(current => current ? recordContact(current, id) : current), openFamily: (id,personId) => { setFamPersonId(personId ?? id); setFamId(id); sfx('click'); }, setPanel, openPlace: (id) => { setPlaceId(id); setPanel('village'); }, negotiate: (id) => setNegId(id),
   }, [gs, run, toast]);
 
   const toggleMute = () => { const m = !muted; setMutedState(m); try { localStorage.setItem(MUTE_KEY, m ? '1' : '0'); } catch { /* */ } if (!m) sfx('click'); };
@@ -210,7 +212,7 @@ export default function App() {
             {panel === 'board' && <BoardPanel />}
             {panel === 'phone' && <PhonePanel />}
           </main>
-          {famId && <FamilyDrawer id={famId} onClose={() => setFamId(null)} />}
+          {famId && <FamilyDrawer key={`${famId}:${famPersonId}`} id={famId} personId={famPersonId ?? famId} onClose={() => setFamId(null)} />}
         </div>
 
         {showTutor && <Tutorial onDone={() => { setTutor(false); try { localStorage.setItem(TUTOR_KEY, '1'); } catch { /* */ } }} />}

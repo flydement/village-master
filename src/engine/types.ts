@@ -344,6 +344,8 @@ export interface GameState {
 
   map: MapTile[]; // MAP_W*MAP_H，行优先
   families: FamilyState[];
+  /** 独立人物走访记录：同一月重复闲聊不会重复增加熟悉月份。 */
+  personContacts?: Record<string, { months: number; lastMonth: number }>;
   buildings: PlacedBuilding[];
   contracts: Contract[];
   offers: string[]; // 本期可谈的投资商 id

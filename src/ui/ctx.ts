@@ -8,7 +8,8 @@ export interface GameCtx {
   /** 执行行动：更新状态、冒提示、播音效 */
   run: (a: ActionInput) => ActionResult;
   openPlace: (id: string) => void;
-  openFamily: (id: string) => void;
+  openFamily: (id: string, personId?: string) => void;
+  meetPerson: (id: string) => void;
   setPanel: (p: PanelId) => void;
   negotiate: (investorId: string) => void;
   toast: (t: string) => void;
