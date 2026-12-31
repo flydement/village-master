@@ -11,6 +11,7 @@ import { EndingScreen } from './ui/EndingScreen';
 import { TopBar } from './ui/TopBar';
 import { SideNav } from './ui/SideNav';
 import { Tutorial, TUTOR_KEY } from './ui/Tutorial';
+import { VillagePanel } from './ui/immersive/VillagePanel';
 import { MapPanel } from './ui/panels/MapPanel';
 import { VillagersPanel } from './ui/panels/VillagersPanel';
 import { LedgerPanel } from './ui/panels/LedgerPanel';
@@ -37,7 +38,8 @@ function writeSave(s: GameState) { try { localStorage.setItem(SAVE_KEY, serializ
 export default function App() {
   const [screen, setScreen] = useState<Screen>('start');
   const [gs, setGs] = useState<GameState | null>(null);
-  const [panel, setPanel] = useState<PanelId>('map');
+  const [panel, setPanel] = useState<PanelId>('village');
+  const [placeId, setPlaceId] = useState<string | null>(null);
   const [famId, setFamId] = useState<string | null>(null);
   const [evPhase, setEvPhase] = useState<EventPhase | null>(null);
   const [overlays, setOverlays] = useState<Overlay[]>([]);
@@ -73,7 +75,7 @@ export default function App() {
   const start = useCallback((o: { origin: Origin; difficulty: Difficulty; gender: Gender; chiefName: string }) => {
     try {
       const s = newGame(o);
-      setGs(s); setPanel('map'); setFamId(null); setEvPhase(null); setOverlays([]); setScreen('play');
+      setGs(s); setPanel('village'); setPlaceId(null); setFamId(null); setEvPhase(null); setOverlays([]); setScreen('play');
       try { localStorage.setItem(TUTOR_KEY, '0'); } catch { /* */ }
       setTutor(true);
       sfx('horn');
@@ -83,7 +85,7 @@ export default function App() {
   const cont = useCallback(() => {
     const s = readSave();
     if (!s) { setSave(null); return; }
-    setGs(s); setPanel('map'); setScreen('play'); sfx('click');
+    setGs(s); setPanel('village'); setPlaceId(null); setFamId(null); setScreen('play'); sfx('click');
   }, []);
 
   // ---------- 事件队列：没有弹层时，依次弹 queue[0] ----------
@@ -169,7 +171,7 @@ export default function App() {
   }, [screen, evPhase, overlays.length, negId, doEnd]);
 
   const ctx: GameCtx | null = useMemo(() => gs && {
-    gs, run, toast, openFamily: (id) => { setFamId(id); sfx('click'); }, setPanel, negotiate: (id) => setNegId(id),
+    gs, run, toast, openFamily: (id) => { setFamId(id); sfx('click'); }, setPanel, openPlace: (id) => { setPlaceId(id); setPanel('village'); }, negotiate: (id) => setNegId(id),
   }, [gs, run, toast]);
 
   const toggleMute = () => { const m = !muted; setMutedState(m); try { localStorage.setItem(MUTE_KEY, m ? '1' : '0'); } catch { /* */ } if (!m) sfx('click'); };
@@ -198,8 +200,9 @@ export default function App() {
       <div className="app" data-panel={panel}>
         <TopBar gs={gs} muted={muted} onMute={toggleMute} onEnd={doEnd} canEnd={canEnd} />
         <div className={`body${famId ? ' with-drawer' : ''}`}>
-          <SideNav gs={gs} panel={panel} onPick={(p) => { setPanel(p); sfx('click'); }} />
+          <SideNav gs={gs} panel={panel} onPick={(p) => { setPlaceId(null); setPanel(p); sfx('click'); }} />
           <main className="stage" key={panel}>
+            {panel === 'village' && <VillagePanel key={placeId ?? 'overview'} initialPlace={placeId} />}
             {panel === 'map' && <MapPanel selFamily={famId} />}
             {panel === 'people' && <VillagersPanel selFamily={famId} />}
             {panel === 'ledger' && <LedgerPanel />}
@@ -252,7 +255,7 @@ function useDevShot(screen: Screen, gs: GameState | null, h: {
       if (shot === 'end') { s = { ...s, ending: 'peaceful' }; h.setScreen('end'); }
       h.setGs(s);
       if (shot !== 'event') h.setEvPhase(null);
-      const panels: PanelId[] = ['map', 'people', 'ledger', 'projects', 'board', 'phone'];
+      const panels: PanelId[] = ['village', 'map', 'people', 'ledger', 'projects', 'board', 'phone'];
       if ((panels as string[]).includes(shot)) h.setPanel(shot as PanelId);
       if (shot === 'family' || shot === 'people') h.setFamId(s.families[1]?.id ?? null);
       if (shot === 'family') h.setPanel('map');

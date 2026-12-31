@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Difficulty, Gender, Origin } from '../engine/types';
 import { ORIGINS } from './data';
+import { SceneArt } from './immersive/SceneArt';
 import { Portrait } from './adapters';
 
 const ORIGIN_ORDER: Origin[] = ['returnee', 'veteran', 'local'];
@@ -24,7 +25,7 @@ export function StartScreen({ onStart, onContinue, hasSave, saveInfo }: {
 
   return (
     <main className="start">
-      <div className="start-sky" aria-hidden><VillageScene /></div>
+      <div className="start-sky" aria-hidden><SceneArt id="village-banner" className="opening-scene" eager /></div>
       <div className="start-inner">
         <header className="title-plate">
           <h1>村长<span>·</span><small>柳溪村五年</small></h1>
@@ -81,31 +82,5 @@ export function StartScreen({ onStart, onContinue, hasSave, saveInfo }: {
         <footer className="start-foot">故事纯属虚构 · 槐水县柳溪村 · 一个月一回合，共 60 个月</footer>
       </div>
     </main>
-  );
-}
-
-/** 像素村口剪影（纯 SVG 矩形，最近邻） */
-function VillageScene() {
-  return (
-    <svg viewBox="0 0 160 60" preserveAspectRatio="xMidYMax slice" shapeRendering="crispEdges" className="scene">
-      <rect width="160" height="60" fill="var(--c4)" opacity=".25" />
-      <path d="M0 40 L20 28 L36 38 L60 24 L84 38 L110 26 L136 38 L160 30 V60 H0Z" fill="var(--c2)" opacity=".55" />
-      <path d="M0 46 L26 36 L50 44 L76 34 L104 44 L130 36 L160 44 V60 H0Z" fill="var(--c2)" />
-      <rect y="50" width="160" height="10" fill="var(--c2)" />
-      {[14, 40, 112, 132].map((x, i) => (
-        <g key={x}>
-          <rect x={x} y={42 - (i % 2) * 2} width="12" height="8" fill="#e8dcc0" />
-          <rect x={x - 1} y={39 - (i % 2) * 2} width="14" height="3" fill="#8a3a2d" />
-          <rect x={x + 4} y={45 - (i % 2) * 2} width="3" height="5" fill="#5e3b20" />
-        </g>
-      ))}
-      <g>
-        <rect x="68" y="34" width="3" height="16" fill="#8a3a2d" />
-        <rect x="89" y="34" width="3" height="16" fill="#8a3a2d" />
-        <rect x="65" y="30" width="30" height="4" fill="#5e3b20" />
-        <rect x="67" y="28" width="26" height="2" fill="#8a3a2d" />
-        <rect x="74" y="35" width="12" height="5" fill="#f2d98b" />
-      </g>
-    </svg>
   );
 }

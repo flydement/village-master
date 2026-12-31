@@ -1,12 +1,13 @@
 import { createContext, useContext } from 'react';
 import type { ActionInput, ActionResult, GameState } from '../engine/types';
 
-export type PanelId = 'map' | 'people' | 'ledger' | 'projects' | 'board' | 'phone';
+export type PanelId = 'village' | 'map' | 'people' | 'ledger' | 'projects' | 'board' | 'phone';
 
 export interface GameCtx {
   gs: GameState;
   /** 执行行动：更新状态、冒提示、播音效 */
   run: (a: ActionInput) => ActionResult;
+  openPlace: (id: string) => void;
   openFamily: (id: string) => void;
   setPanel: (p: PanelId) => void;
   negotiate: (investorId: string) => void;

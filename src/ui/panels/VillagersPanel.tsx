@@ -12,6 +12,7 @@ type Sort = 'default' | 'mood' | 'req';
 
 export function VillagersPanel({ selFamily }: { selFamily: string | null }) {
   const { gs, openFamily } = useGame();
+  const [query, setQuery] = useState('');
   const [zone, setZone] = useState<Zone | 'all'>('all');
   const [mood, setMood] = useState<MoodF>('all');
   const [req, setReq] = useState<ReqF>('all');
@@ -20,6 +21,7 @@ export function VillagersPanel({ selFamily }: { selFamily: string | null }) {
   const rows = useMemo(() => {
     const r = FAMS.map((d) => ({ d, s: gs.families.find((f) => f.id === d.id) })).filter((x): x is { d: typeof x.d; s: NonNullable<typeof x.s> } => !!x.s);
     const f = r.filter(({ d, s }) => {
+      if (query.trim() && !`${d.name} ${d.story} ${d.traits.join(' ')}`.includes(query.trim())) return false;
       if (zone !== 'all' && d.zone !== zone) return false;
       const t = moodWord(s.mood).tone;
       if (mood !== 'all' && t !== mood) return false;
@@ -32,7 +34,7 @@ export function VillagersPanel({ selFamily }: { selFamily: string | null }) {
     if (sort === 'mood') f.sort((a, b) => a.s.mood - b.s.mood);
     if (sort === 'req') f.sort((a, b) => b.s.open.length - a.s.open.length || b.s.grudge - a.s.grudge);
     return f;
-  }, [gs.families, zone, mood, req, sort]);
+  }, [gs.families, zone, mood, req, sort, query]);
 
   return (
     <div className="page">
@@ -41,6 +43,7 @@ export function VillagersPanel({ selFamily }: { selFamily: string | null }) {
         <span className="muted">共 {gs.families.length} 户 · 当前显示 {rows.length} 户 · 常住 {gs.residents} 人</span>
       </header>
       <div className="filters">
+        <label className="sel village-search"><span>搜索村民</span><input value={query} onChange={e => setQuery(e.target.value)} placeholder="姓名、特点、家庭故事" /></label>
         <Filter label="片区" value={zone} onChange={(v) => setZone(v as Zone | 'all')} opts={[['all', '全部'], ...(Object.keys(ZONE_NAME) as Zone[]).map((z): [string, string] => [z, ZONE_NAME[z]])]} />
         <Filter label="心情" value={mood} onChange={(v) => setMood(v as MoodF)} opts={[['all', '全部'], ['good', '心里热乎'], ['mid', '过得去'], ['bad', '有怨气']]} />
         <label className="sel"><span>诉求</span>

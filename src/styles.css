@@ -514,3 +514,133 @@ input[type='range']:disabled { cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* 沉浸式柳溪村：保留工程地图的像素视觉，巡村场景使用柔和的绘本美术。 */
+:root { --font: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif; }
+body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+.village-life { max-width: 1180px; margin: 0 auto; display: grid; gap: 16px; color: #293c31; }
+.village-hero { position: relative; overflow: hidden; min-height: 240px; border-radius: 20px; isolation: isolate; box-shadow: 0 8px 24px #152c2350; background: #526e54; }
+.village-hero-art, .opening-scene { display: block; width: 100%; height: 100%; object-fit: cover; }
+.village-hero-art { position: absolute; inset: 0; z-index: -2; }
+.village-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg,#172d22cb 0%,#203e2a40 66%,transparent); z-index: -1; }
+.village-hero-copy { padding: 48px 30px 28px; color: #fff9e4; max-width: 680px; text-shadow: 0 2px 5px #20332585; }
+.life-kicker { font-size: 12px; letter-spacing: .1em; font-weight: 700; }
+.village-hero-copy h1 { font-size: clamp(24px,4vw,42px); line-height: 1.25; margin: 8px 0; font-family: 'Noto Serif CJK SC', 'Songti SC', Georgia, serif; }
+.village-hero-copy p { font-size: 14px; }
+.life-card { background: #fffaf0; border: 1px solid #e8dbc0; border-radius: 16px; padding: 18px; box-shadow: 0 4px 14px #172d2320; }
+.chief-life { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 16px; }
+.chief-life h2 { font-size: 25px; margin: 3px 0; }
+.chief-life p { color: #586e5e; }
+.chief-badges { display: grid; gap: 4px; color: #546950; font-size: 13px; }
+.chief-badges b { color: #244d39; }
+.life-shortcuts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+.life-shortcuts button { display: grid; gap: 3px; border: 1px solid #d0d9c5; border-radius: 12px; background: #f5f6e7; padding: 12px 8px; text-align: left; font-weight: 700; color: #264c39; }
+.life-shortcuts small { font-size: 11px; font-weight: normal; color: #556950; }
+.life-section-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.village-life > .life-section-head { color: #fff3d6; }
+.life-section-head h2 { font-size: 21px; font-weight: 700; }
+.life-section-head small { font-size: 12px; }
+.life-grid { display: grid; gap: 12px; grid-template-columns: repeat(4,minmax(0,1fr)); }
+.life-grid.landmarks { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.life-place { min-width: 0; display: flex; flex-direction: column; text-align: left; overflow: hidden; border: 1px solid #e1d5b9; background: #fffaf0; border-radius: 14px; box-shadow: 0 5px 12px #162b232a; transition: transform .18s, box-shadow .18s; }
+.life-place:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 8px 18px #162b2350; }
+.place-art { display: block; width: 100%; aspect-ratio: 16/10; object-fit: cover; background: #dae4cc; }
+.life-place > span { padding: 10px 12px 12px; display: grid; gap: 5px; align-content: start; flex: 1; }
+.life-place b { font-size: 16px; color: #294c38; }
+.life-place small { color: #6e705b; line-height: 1.5; }
+.life-place em { color: #927342; font-size: 12px; margin-top: 4px; }
+.life-location { display: grid; gap: 14px; }
+.life-back { padding: 8px 12px; border: 1px solid #b9c9b3; border-radius: 10px; color: #254c38; background: #edf3e4; min-height: 40px; }
+.place-view { position: relative; overflow: hidden; border-radius: 12px; background: #dfe8d0; }
+.place-view-art { width: 100%; aspect-ratio: 16/7; object-fit: cover; display: block; }
+.place-caption { position: absolute; inset: auto 0 0; color: #fffaed; background: linear-gradient(transparent,#172d22db); padding: 24px 14px 12px; }
+.life-people { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+.life-person { min-width: 0; display: flex; align-items: center; gap: 8px; text-align: left; border: 1px solid #dce2ce; background: #fffdf7; border-radius: 12px; padding: 8px; }
+.life-person.active { border: 2px solid #508054; background: #eff5e8; padding: 7px; }
+.life-person span { min-width: 0; overflow-wrap: anywhere; display: grid; gap: 2px; }
+.life-person small { color: #6d7466; line-height: 1.4; }
+.life-conversation { display: grid; gap: 12px; scroll-margin-top: 12px; }
+.life-note, .life-building-state { padding: 10px; background: #f2f3e6; border-radius: 8px; color: #556950; }
+.life-building-state button { margin-left: 8px; }
+.building-thumb { width: 100%; aspect-ratio: 16/7; object-fit: cover; display: block; border-radius: 7px; margin-bottom: 6px; }
+.family-scene { width: 100%; aspect-ratio: 16/6; object-fit: cover; display: block; border-radius: 10px; }
+.drawer-close { z-index: 2; }
+img.immersive-portrait, .immersive-scene, .village-life img, .opening-scene, .building-thumb, .family-scene { image-rendering: auto; }
+.immersive-portrait { object-fit: cover; flex-shrink: 0; border-radius: 12%; vertical-align: middle; background: #e6ddc8; box-shadow: 0 1px 4px #42332525; }
+.start-sky { height: 54vh; max-height: none; mask-image: linear-gradient(#000 66%, transparent); }
+.title-plate h1 { border-radius: 12px; }
+.start-card { border-radius: 16px; }
+@media (max-width: 1100px) { .life-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .life-people { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 820px) {
+  .village-life { gap: 13px; }
+  .nav-btn { min-width: 0; flex: 1; padding-inline: 2px !important; font-size: 11px; }
+  .nav-btn span { white-space: nowrap; }
+  .village-hero { min-height: 170px; border-radius: 14px; }
+  .village-hero-copy { padding: 24px 16px; }
+  .chief-life { padding: 12px; grid-template-columns: auto minmax(0,1fr); gap: 10px; }
+  .chief-life > .immersive-portrait { width: 76px !important; height: 76px !important; }
+  .chief-badges { grid-column: 1 / -1; grid-template-columns: repeat(3,minmax(0,1fr)); font-size: 11px; }
+  .chief-life h2 { font-size: 20px; }
+  .life-grid, .life-grid.landmarks { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .life-place > span { padding: 8px; }
+  .life-place b { font-size: 14px; }
+  .life-place small { font-size: 11px; }
+  .life-card { padding: 12px; }
+  .life-person { flex-direction: column; align-items: flex-start; }
+  .life-person .immersive-portrait { width: 64px !important; height: 64px !important; }
+  .life-section-head h2 { font-size: 18px; }
+  .place-view-art { aspect-ratio: 16/10; }
+}
+@media (max-width: 360px) { .nav-btn span { font-size: 10px; } .life-person { padding: 6px; } .village-hero-copy h1 { font-size: 23px; } }
+.village-search { width: 100%; }
+.village-search input { border: 1px solid #c9c7b4; border-radius: 8px; padding: 8px 10px; width: 100%; min-width: 0; background: #fffcf5; }
+.life-location { scroll-margin-top: 12px; }
+.illustrated-event, .scene-art { image-rendering: auto; }
+/* 整体风格由原木纹重边框收敛到绿釉、纸张、浅木色。 */
+.topbar { background: linear-gradient(125deg,#314e43,#223a31); border-bottom: 1px solid #8a9d7b; box-shadow: 0 3px 10px #172b2650; padding: 9px 14px; }
+.tb-date strong { font-weight: 700; text-shadow: none; }
+.theme-tag { background: #fff3cd18; border: 1px solid #e2e9cc44; border-radius: 8px; }
+.meter { background: #f8f5e8; border: 1px solid #d5dac2; border-radius: 10px; box-shadow: 0 2px 6px #16271d30; gap: 2px; }
+.meter .val { color: #2d4e3c; font-weight: 700; }
+.meter.locked { background: #fff2; border: 1px solid #f4e8b650; border-radius: 10px; }
+.meter.locked label,.meter.locked .lock { color: #e8ecdc; }
+.bar { border: 1px solid #909d86; border-radius: 6px; }
+.bar-fill { background-image: none; }
+.sidenav { background: #2b483d; border: 1px solid #65816a; }
+.nav-btn { border-radius: 12px; background: #ffffff08; border-width: 1px; }
+.nav-btn.on { background: #f8f3df; color: #34523f; border: 1px solid #b9c7a6; box-shadow: 0 3px 8px #182e2444; transform: none; }
+.nav-btn:hover { transform: none; }
+.btn { border-radius: 8px; border-width: 1px; border-color: #b6b8a1; box-shadow: 0 2px 5px #28352718; background: #f9f4e4; }
+.btn.primary { background: #a94d39; border: 1px solid #a34635; box-shadow: 0 2px 5px #522a2650; text-shadow: none; }
+.btn.primary:hover:not(:disabled) { background: #bb5943; }
+.btn.primary:active:not(:disabled) { box-shadow: none; }
+.origin { border-radius: 10px; border: 1px solid #d2c9b0; box-shadow: 0 2px 6px #4439221b; }
+.origin.on { background: #e9f0df; box-shadow: 0 0 0 2px #5b8a66; }
+.origin.on .origin-tag { background: #4c7456; }
+.origin-tag { border-radius: 0 8px 0 8px; top: 0; right: 0; }
+.start-card { background: #fffaef; border: 1px solid #dacfaf; box-shadow: 0 8px 24px #273c3150; }
+.title-plate h1 { background: #244737e8; border-color: #e4d7a2; box-shadow: 0 8px 20px #20362655; text-shadow: none; }
+.title-plate p { border-radius: 8px; background: #ffffeacb; }
+.name-box input { border: 1px solid #cec7aa; border-radius: 8px; box-shadow: none; }
+.seg { border-radius: 8px; border: 1px solid #bbbba4; overflow: hidden; box-shadow: none; background: #f2edd9; }
+.seg button + button { border-left: 1px solid #b8bea6; }
+.seg button.on { background: #486d52; color: #fff9e8; }
+.drawer { border-color: #dae2ce; background: #fff9eb; box-shadow: 0 -4px 24px #1c342e44; }
+@media (max-width: 820px) {
+ .topbar { gap: 6px; padding: 6px 8px; grid-template-columns:minmax(0,1fr) auto; }
+ .tb-date { align-content: center; gap: 4px; }
+ .tb-right { gap: 3px 7px; }
+ .tb-right .purse { grid-column: 1/-1; font-size: 10px; }
+ .energy { gap: 5px; font-size: 11px; }.dots i { width: 10px; height: 10px; border-width: 1px; }
+ .tb-btns { gap: 5px; }.tb-btns .btn { min-height: 30px; font-size: 12px; }
+ .meters { gap: 5px; }
+ .meter { padding: 5px 7px; border-radius: 7px; }
+ .meter .val { font-size: 16px; }
+ .meter.locked { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 3px 6px; }
+ .meter.locked label,.meter.locked .lock { font-size: 10px; white-space: nowrap; }
+ .sidenav { padding-top: 4px; border-top-color: #688370; }
+ .life-shortcuts button { padding: 9px 7px; }
+ .village-hero { min-height: 150px; }
+ .village-hero-copy { padding: 23px 14px; }
+ .nav-btn svg { width: 20px; height: 20px; }
+}

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { Gender } from '../../engine/types';
 import { FAMILIES } from '../../data/families';
 import { Px, PxSvg, hashStr } from './px';
@@ -559,10 +559,23 @@ export function buildPortrait(id: string, mood: Mood = 'normal', gender?: Gender
 
 export const KEY_PORTRAIT_IDS = ['chief', ...Object.keys(KEY)];
 
-export function Portrait(props: { id: string; size?: number; mood?: Mood; gender?: Gender }) {
+function PixelPortrait(props: { id: string; size?: number; mood?: Mood; gender?: Gender }) {
   const { id, size = 96, mood = 'normal', gender } = props;
   const px = useMemo(() => buildPortrait(id, mood, gender), [id, mood, gender]);
   // 整数倍放大
   const w = Math.max(32, Math.round(size / 32) * 32);
   return <PxSvg px={px} width={w} title={id} />;
+}
+
+/** The original pixel portraits remain the local fallback for a missing image. */
+export const IMMERSIVE_PORTRAIT_IDS = new Set([...FAMILIES.map(f => f.id), ...Object.keys(KEY), 'chief-m', 'chief-f']);
+export function Portrait(props: { id: string; size?: number; mood?: Mood; gender?: Gender }) {
+  const asset = props.id === 'chief' ? `chief-${props.gender ?? 'm'}` : props.id;
+  return <PaintedPortrait key={asset} asset={asset} {...props} />;
+}
+function PaintedPortrait({ asset, ...props }: { asset: string; id: string; size?: number; mood?: Mood; gender?: Gender }) {
+  const [failed, setFailed] = useState(false);
+  const size = props.size ?? 96;
+  if (failed || !IMMERSIVE_PORTRAIT_IDS.has(asset)) return <PixelPortrait {...props} />;
+  return <img className="immersive-portrait" src={`${import.meta.env.BASE_URL}immersive/portraits/${asset}.webp`} alt="" width={size} height={size} data-mood={props.mood ?? 'normal'} loading="lazy" decoding="async" onError={() => setFailed(true)} />;
 }

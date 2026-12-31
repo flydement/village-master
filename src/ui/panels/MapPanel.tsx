@@ -5,6 +5,7 @@ import { VillageMapView, hasRealMap, type MapMode } from '../adapters';
 import { BLDGS, BUILDING_BY_ID } from '../data';
 import { useGame } from '../ctx';
 import { CATEGORY_NAME, CATEGORY_ORDER, CONTRACTORS, yuan } from '../format';
+import { SceneArt } from '../immersive/SceneArt';
 import { Bar, Empty } from '../widgets';
 
 const LAYERS: Array<{ id: MapMode; label: string }> = [
@@ -25,7 +26,7 @@ function defFacts(d: BuildingDef): string[] {
 function builtCount(gs: GameState, id: string) { return gs.buildings.filter((b) => b.defId === id).length; }
 
 export function MapPanel({ selFamily }: { selFamily: string | null }) {
-  const { gs, run, openFamily, toast } = useGame();
+  const { gs, run, openFamily, openPlace } = useGame();
   const [mode, setMode] = useState<MapMode>('view');
   const [cat, setCat] = useState<BuildingCategory>('infra');
   const [defId, setDefId] = useState<string | null>(null);
@@ -65,7 +66,7 @@ export function MapPanel({ selFamily }: { selFamily: string | null }) {
             onTile={(x, y) => { if (placing) setTile({ x, y }); }}
             onFamily={(id) => { if (!placing) openFamily(id); }}
             onBuilding={(uid) => { if (!placing) { setSelB(uid); setMode((m) => (m === 'build' ? 'view' : m)); } }}
-            onLandmark={(id) => toast(`这里是：${id}`)}
+            onLandmark={(id) => { if (!placing) openPlace(id); }}
           />
         </div>
       </div>
@@ -84,7 +85,7 @@ export function MapPanel({ selFamily }: { selFamily: string | null }) {
             return (
               <li key={b.id}>
                 <button className={`bcard${defId === b.id ? ' on' : ''}`} disabled={locked || full} onClick={() => pickDef(b)}>
-                  <span className="bc-top"><b>{b.name}</b><span className={`cost${poor ? ' poor' : ''}`}>{yuan(b.cost)}{b.linear ? '/格' : ''}</span></span>
+                  <SceneArt id={b.id} className="building-thumb" /><span className="bc-top"><b>{b.name}</b><span className={`cost${poor ? ' poor' : ''}`}>{yuan(b.cost)}{b.linear ? '/格' : ''}</span></span>
                   <span className="bc-sub">{locked ? `第 ${b.unlockMonth} 个月解锁` : full ? `已建满（${n}/${b.max}）` : `工期 ${b.months} 个月${b.w === 0 ? ' · 签字即可' : ` · ${b.w}×${b.h} 格`}${n ? ` · 已建 ${n}` : ''}`}</span>
                   <span className="bc-desc">{b.desc}</span>
                   {defFacts(b).length > 0 && <span className="facts">{defFacts(b).map((f) => <i key={f}>{f}</i>)}</span>}
@@ -117,16 +118,17 @@ export function MapPanel({ selFamily }: { selFamily: string | null }) {
 }
 
 function BuildingInfo({ b, onClose }: { b: PlacedBuilding; onClose: () => void }) {
-  const { run } = useGame();
+  const { run, openPlace } = useGame();
   const d = BUILDING_BY_ID[b.defId];
   const total = d?.months ?? 1;
   const ctr = CONTRACTORS.find((c) => c.id === b.contractor)?.name ?? '';
   return (
     <div className="sign-box">
-      <h3>{d?.name ?? b.defId}<button className="btn icon small" onClick={onClose} aria-label="收起">✕</button></h3>
+      <SceneArt id={b.defId} className="building-thumb" /><h3>{d?.name ?? b.defId}<button className="btn icon small" onClick={onClose} aria-label="收起">✕</button></h3>
       <p className="muted">{b.left > 0 ? `在建 · 还剩 ${b.left} 个月` : `已建成（第 ${b.builtMonth} 个月）`} · 承包：{ctr}</p>
       {b.left > 0 && <Bar value={total - b.left} max={total} tone="gold" label="工期" />}
       <div className="mood-row"><span>质量 {b.quality}</span><Bar value={b.quality} label="质量" /></div>
+      <button className="btn block" onClick={() => openPlace(b.uid)}>走进建筑场景</button>
       {b.left > 0 && <button className="btn block" onClick={() => run({ id: 'inspect', buildingUid: b.uid })}>去工地检查 · 耗 1 精力</button>}
     </div>
   );

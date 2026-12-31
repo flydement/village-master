@@ -3,6 +3,8 @@ import { checkAction } from '../engine';
 import { Portrait } from '../adapters';
 import { FAMILY_BY_ID, nameOf } from '../data';
 import { useGame } from '../ctx';
+import { SceneArt } from '../immersive/SceneArt';
+import { DialoguePanel } from '../immersive/DialoguePanel';
 import { Bar } from '../widgets';
 import { HOUSE_NAME, REQUEST_NAME, ZONE_NAME, moodFace, moodWord } from '../format';
 
@@ -30,6 +32,7 @@ export function FamilyDrawer({ id, onClose }: { id: string; onClose: () => void 
   return (
     <aside className="drawer" aria-label={`${def.name}家`}>
       <button className="drawer-close btn icon" onClick={onClose} aria-label="关闭 (Esc)">✕</button>
+      <SceneArt id={def.zone} className="family-scene" />
       <header className="fam-head">
         <Portrait id={id} size={72} mood={moodFace(st.mood)} />
         <div>
@@ -72,6 +75,7 @@ export function FamilyDrawer({ id, onClose }: { id: string; onClose: () => void 
         </section>
       )}
 
+      <DialoguePanel key={id} id={id} gs={gs} />
       <section className="fam-sec"><h3>小传</h3><p className="story">{def.story}</p></section>
 
       <section className="fam-sec">

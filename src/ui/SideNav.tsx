@@ -3,6 +3,7 @@ import { Icon, type IconName } from './adapters';
 import type { PanelId } from './ctx';
 
 const ITEMS: Array<{ id: PanelId; label: string; icon: IconName }> = [
+  { id: 'village', label: '巡村', icon: 'house' },
   { id: 'map', label: '地图', icon: 'map' },
   { id: 'people', label: '村民录', icon: 'people' },
   { id: 'ledger', label: '账本', icon: 'ledger' },

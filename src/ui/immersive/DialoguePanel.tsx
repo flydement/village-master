@@ -1,0 +1,60 @@
+import { useState } from 'react';
+import type { GameState } from '../../engine/types';
+import { SceneArt } from './SceneArt';
+import { FAMILY_BY_ID } from '../data';
+import { Portrait } from '../adapters';
+import { getDialogue, type DialogueTopicId } from './dialogue';
+import './dialogue.css';
+
+/** A conversational view for both household drawers and independent village NPCs. */
+export function DialoguePanel({ id, gs, onClose, sceneId }: { id: string; gs: GameState; onClose?: () => void; sceneId?: string }) {
+  // Keying the session guarantees a fresh conversation when navigating to a different character or month.
+  return <DialogueSession key={id + ':' + gs.month} id={id} gs={gs} onClose={onClose} sceneId={sceneId} />;
+}
+
+function DialogueSession({ id, gs, onClose, sceneId }: { id: string; gs: GameState; onClose?: () => void; sceneId?: string }) {
+  const [selected, setSelected] = useState<DialogueTopicId | null>(null);
+  const [seen, setSeen] = useState<DialogueTopicId[]>([]);
+  const scene = getDialogue(gs, id);
+  if (!scene) return null;
+  const topic = scene.topics.find(t => t.id === selected);
+  return (
+    <section className="vd-dialogue" aria-label={`与${scene.name}交谈`}>
+      <header className="vd-head">
+        <SceneArt id={sceneId ?? FAMILY_BY_ID[id]?.zone ?? "village"} className="vd-scene" />
+        <Portrait id={id} size={132} mood={scene.mood} />
+        <div className="vd-identity">
+          <small>柳溪村 · 面对面</small>
+          <h3>{scene.name}</h3>
+          <p>{scene.role}</p>
+        </div>
+        {onClose && <button type="button" className="vd-leave" onClick={onClose}>告别</button>}
+      </header>
+
+      <div className="vd-context">{scene.context}</div>
+      <div className="vd-dialogue-body" aria-live="polite">
+        {topic && <div className="vd-question"><b>{gs.chiefName}</b><p>{topic.label}</p></div>}
+        <div className="vd-reply">
+          <b>{scene.name}</b>
+          <p>{topic?.text ?? scene.opening}</p>
+        </div>
+      </div>
+
+      <div className="vd-topics" aria-label="选择话题">
+        {scene.topics.map(t => (
+          <button key={t.id} type="button" aria-pressed={selected === t.id} className={selected === t.id ? 'vd-active' : ''} onClick={() => {
+            setSelected(t.id);
+            setSeen(prev => prev.includes(t.id) ? prev : [...prev, t.id]);
+          }}>
+            {t.label}{seen.includes(t.id) && <small> · 已谈</small>}
+          </button>
+        ))}
+      </div>
+      <footer className="vd-foot">
+        <details><summary>了解人物故事</summary><p>{scene.introduction}</p></details>
+        {selected && <button type="button" onClick={() => setSelected(null)}>回到开场</button>}
+      </footer>
+      <p className="vd-note">闲聊不消耗精力，不代替走访、调解或正式办理诉求。</p>
+    </section>
+  );
+}
